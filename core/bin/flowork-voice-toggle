@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# 👑 FLOWORK OS — SOVEREIGN VOICE AI TOGGLE CONTROLLER
+# Manages flowork-voice-listener.service state, notifications & widget IPC
+# ==============================================================================
+
+set -euo pipefail
+
+SOCK_HUD="/tmp/flowork-voice-toggle.sock"
+
+is_active() {
+    systemctl --user is-active flowork-voice-listener.service >/dev/null 2>&1
+}
+
+update_widget_ipc() {
+    local state="$1"
+    if [ -S "${SOCK_HUD}" ]; then
+        echo "STATE:${state}" | nc -U -w 1 "${SOCK_HUD}" >/dev/null 2>&1 || true
+    fi
+}
+
+notify_state() {
+    local state="$1"
+    if command -v dunstify >/dev/null 2>&1; then
+        if [ "$state" = "active" ]; then
+            dunstify -a "Voice AI" -u normal -h string:x-dunst-stack-tag:voice-ai \
+                "🎤 Voice AI [AKTIF]" "Mikrofon mendengarkan perintah (Whisper-Base GPU)" || true
+        else
+            dunstify -a "Voice AI" -u low -h string:x-dunst-stack-tag:voice-ai \
+                "🔇 Voice AI [NONAKTIF]" "Layanan suara dimatikan (Standby Off)" || true
+        fi
+    elif command -v notify-send >/dev/null 2>&1; then
+        if [ "$state" = "active" ]; then
+            notify-send "🎤 Voice AI [AKTIF]" "Mikrofon mendengarkan perintah" || true
+        else
+            notify-send "🔇 Voice AI [NONAKTIF]" "Layanan suara dimatikan" || true
+        fi
+    fi
+}
+
+ACTION="${1:-toggle}"
+
+case "$ACTION" in
+    on|start)
+        systemctl --user start flowork-voice-listener.service
+        update_widget_ipc "active"
+        notify_state "active"
+        echo "Voice AI: ON"
+        ;;
+    off|stop)
+        systemctl --user stop flowork-voice-listener.service
+        # Also kill any active voice conductor child processes
+        pkill -u "$USER" -f "voice_conductor.py continuous" 2>/dev/null || true
+        update_widget_ipc "inactive"
+        notify_state "inactive"
+        echo "Voice AI: OFF"
+        ;;
+    status)
+        if is_active; then
+            echo "active"
+        else
+            echo "inactive"
+        fi
+        ;;
+    toggle|*)
+        if is_active; then
+            "$0" off
+        else
+            "$0" on
+        fi
+        ;;
+esac

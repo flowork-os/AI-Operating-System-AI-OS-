@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Flowork Voice AI Toggle Widget
+Comment=Sovereign Voice AI Toggle Glass Capsule Desktop Widget
+Exec=sh -c "systemctl --user start flowork-voice-widget.service || DISPLAY=:0 /opt/floworkos/bin/flowork-voice-widget"
+OnlyShowIn=XFCE;Flowork;
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

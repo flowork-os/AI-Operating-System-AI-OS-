@@ -1,0 +1,174 @@
+# =============================================================================
+# 👑 FLOWORK OS — SOVEREIGN ZERO-LEAK GLOBAL GIT EXCLUSION MATRIX
+# Enforces permanent zero-leak invariant for all user repositories on this system.
+# =============================================================================
+
+# AI Epistemic Memory & Prompts Dev Scratch
+.fl_brain/
+**/.fl_brain/
+.gemini/
+**/.gemini/
+*antigravity*
+*Antigravity*
+
+# Databases, Sessions & SQLite Vaults
+*.db
+*.db-*
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite*
+episodic_memory.db*
+memorilla.db*
+connector_last_req.json*
+
+# Authentication, API Keys, Tokens & Certificates
+*token*
+*vault*.json
+**/credentials.json
+**/*credentials*.json
+**/auth.json
+**/secrets.json
+**/*secrets*.json
+**/*api_key*.json
+**/*api-key*.json
+**/*access_token*.json
+**/*refresh_token*.json
+**/*password*.json
+*.key
+*.pem
+*.pfx
+*.secret
+*.credentials
+id_rsa*
+id_ed25519*
+.netrc
+.npmrc
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Shell & Command History
+.bash_history
+.zsh_history
+.python_history
+.node_repl_history
+
+# Source Vault & Developer Private Archives (Zero-Leak)
+.src_vault/
+**/.src_vault/
+
+# System & Application Scratch / Caches
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+node_modules/
+target/
+*.tmp
+*.bak
+*.orig
+*~
+*.log
+
+# Databases & Chat History (Auto-generated at runtime)
+*.db
+*.db-*
+*.db-shm
+*.db-wal
+*.sqlite*
+.fl_brain/
+**/.fl_brain/
+history/chats/*
+!history/chats/.gitignore
+!history/chats/.gitkeep
+history/*.db*
+history/*.sqlite*
+
+# Personal User Directories
+/Downloads/
+/downloads/
+/Documents/
+/documents/
+/Music/
+/music/
+/Pictures/
+/pictures/
+/Videos/
+/videos/
+/screenshots/
+/Screenshots/
+
+# Personal User Profile & Identity Data
+user_profile.json
+config/user_profile.json
+**/user_profile.json
+
+# Unified Core Node Runtimes, Venvs & AI Models (Baked into ISO, excluded from Git)
+runtime/
+core/runtime/
+models/
+**/models/
+*.incomplete
+*.safetensors
+engine/personaplex/models/
+core/engine/personaplex/models/
+
+# Bundled Telegram Desktop runtime binaries are installed separately.
+apps/Telegram/
+/core/apps/Telegram/
+/core/apps/telegram/
+/core/apps/visual-studio-code/
+/core/apps/Visual Code/
+/core/apps/visualstudio/
+/core/apps/vscode/
+/core/apps/code/
+/core/apps/flowcode/
+/core/apps/Visual Studio Code/
+/core/apps/VisualStudioCode/
+/core/apps/VSCode/
+/core/apps/VSCode-linux-x64/
+/core/apps/flowcode.desktop
+/core/system/bin/code
+/core/system/bin/flowcode
+/core/system/bin/telegram
+/core/system/bin/bun
+/system/bin/code
+/system/bin/telegram
+/system/bin/bun
+/core/share/golden/Desktop/code.desktop
+/packages/apt-sources/sources.list.d/vscode.list
+/skel/Desktop/code.desktop
+/skel/Desktop/flowcode.desktop
+/skel/.local/share/applications/code.desktop
+/skel/.local/share/applications/com.microsoft.VSCode.desktop
+/skel/.local/share/applications/flowcode.desktop
+/skel/.local/share/applications/telegram.desktop
+/skel/.local/share/icons/**/*telegram*
+/skel/.local/share/icons/**/*vscode*
+/skel/.local/share/icons/**/*visual-studio-code*
+/skel/.local/share/icons/**/*flowcode*
+/skel/.local/share/icons/**/*code-oss*
+
+# 9Router is installed externally; do not track its generated global CLI shim.
+apps/9router/bin/9router
+/core/connector/data/
+/core/connector/auth/
+/core/connector/credentials/
+/core/connector/secrets/
+/core/apps/9router/data/
+/core/apps/9router/auth/
+/core/apps/9router/credentials/
+/core/apps/9router/secrets/
+/core/apps/9router/sessions/
+/core/apps/9router/**/credentials*
+/core/apps/9router/**/*secret*
+/core/apps/9router/**/*token*
+**/.config/9router/
+**/.9router/
+
+# Large Binaries exceeding GitHub 95MB limit

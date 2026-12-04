@@ -1,0 +1,18 @@
+[Unit]
+Description=Flowork OS Sovereign Hands-Free Voice Listener (AEC & Whisper)
+Documentation=https://floworkos.com
+After=pipewire.service pipewire-pulse.service sound.target
+Wants=pipewire.service pipewire-pulse.service
+
+[Service]
+Type=simple
+Environment=PULSE_SERVER=unix:%t/pulse/native
+Environment=XDG_RUNTIME_DIR=%t
+ExecStart=/opt/floworkos/bin/flowork-voice-listener
+Restart=always
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=3
+
+[Install]
+WantedBy=default.target

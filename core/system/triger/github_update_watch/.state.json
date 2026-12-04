@@ -1,0 +1,22 @@
+{
+  "raw_etag": "\"ed6f469c795db5f932e217d13eb32862e4cbf5f725e3ae9c1a11567b4acaaf00\"",
+  "last_remote_meta": {
+    "ok": true,
+    "http_status": 200,
+    "source_channel": "git_smart_http_manifest_gz",
+    "raw_etag": "\"ed6f469c795db5f932e217d13eb32862e4cbf5f725e3ae9c1a11567b4acaaf00\"",
+    "sha": "e1e2db8bf701bc6f1cbaf419eeb8ee39e3f10fc1",
+    "manifest_id": "71913f0f3354b92d7aabd509dc0f7038bc12f8d6871eb90eac1f706333910d4b",
+    "date": "2026-11-29T15:04:18Z",
+    "message": "Upstream commit e1e2db8bf7 (27552 tracked files)",
+    "author": "Flowork OS Release",
+    "html_url": "https://github.com/flowork-os/AI-Operating-System-AI-OS-/commit/e1e2db8bf701bc6f1cbaf419eeb8ee39e3f10fc1"
+  },
+  "last_checked_at": 1795964787,
+  "last_notified_commit": "ec342b489d5272fc9b0a9c7282e53f14c903186a",
+  "pending_wakeup_commit": null,
+  "etag": "W/\"8dc810e51135f887d0f54d1b603dd1a7f9606b1f41d27579b228c280eb55c5c0\"",
+  "cached_no_update_for_local": "e1e2db8bf701bc6f1cbaf419eeb8ee39e3f10fc1",
+  "cached_local_commit": "e1e2db8bf701bc6f1cbaf419eeb8ee39e3f10fc1",
+  "last_comparison_status": "identical"
+}

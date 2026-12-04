@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# 👑 FLOWORK OS — SOVEREIGN HANDS-FREE CONTINUOUS VOICE LISTENER
+# Acoustic Echo Cancellation (AEC) Isolated Speech Recognition Daemon
+# ==============================================================================
+
+set -euo pipefail
+
+# Export NVIDIA CUDA libraries if available
+NVIDIA_DIR="/opt/floworkos/runtime/venvs/demucs/lib/python3.12/site-packages/nvidia"
+if [ -d "${NVIDIA_DIR}" ]; then
+    CUDA_PATHS=$(find "${NVIDIA_DIR}" -type d -name "lib" 2>/dev/null | paste -sd ":" - || true)
+    if [ -n "${CUDA_PATHS}" ]; then
+        export LD_LIBRARY_PATH="${CUDA_PATHS}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+    fi
+fi
+
+SCRIPT="/opt/floworkos/engine/personaplex/voice_conductor.py"
+PYTHON_BIN="/opt/floworkos/runtime/venvs/voice/bin/python3"
+
+if [ ! -x "${PYTHON_BIN}" ]; then
+    PYTHON_BIN="python3"
+fi
+
+exec "${PYTHON_BIN}" "${SCRIPT}" continuous --send-conduit "$@"

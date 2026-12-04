@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# 👑 FLOWORK OS — SOVEREIGN HARDWARE AUDIO INITIALIZER & AUTO-UNMUTER
+# Ensures PipeWire/WirePlumber and ALSA are unmuted, configured, and routed
+# correctly on any PC hardware (Laptops, Desktops, Realtek, Intel SOF, AMD)
+# ==============================================================================
+
+# Fluidsynth's user service can claim the ALSA device before PipeWire.
+if command -v systemctl >/dev/null 2>&1; then
+    if ! systemctl --user mask --now fluidsynth.service >/dev/null 2>&1; then
+        echo "flowork-audio-init: failed to mask fluidsynth.service" >&2
+    fi
+fi
+
+# 1. Unmute physical ALSA soundcards without overriding saved volume levels
+if command -v amixer >/dev/null 2>&1; then
+    for card in /proc/asound/card[0-9]*; do
+        [ -d "$card" ] || continue
+        cidx="${card##*card}"
+        amixer -c "$cidx" sset Master unmute >/dev/null 2>&1 || true
+        amixer -c "$cidx" sset Speaker unmute >/dev/null 2>&1 || true
+        amixer -c "$cidx" sset Headphone unmute >/dev/null 2>&1 || true
+        amixer -c "$cidx" sset PCM unmute >/dev/null 2>&1 || true
+        amixer -c "$cidx" sset Front unmute >/dev/null 2>&1 || true
+    done
+fi
+
+# 2. PipeWire / PulseAudio Sink Routing Guard
+if command -v pactl >/dev/null 2>&1; then
+    # Give WirePlumber a short grace window to register devices if just started
+    for _ in $(seq 1 10); do
+        if pactl info >/dev/null 2>&1; then
+            break
+        fi
+        sleep 0.2
+    done
+
+    # If WirePlumber is active, inspect available sinks
+    sinks=$(pactl list sinks short 2>/dev/null | awk '{print $2}')
+    if [ -n "$sinks" ]; then
+        current_sink=$(pactl get-default-sink 2>/dev/null)
+        
+        # Prefer Analog Stereo (speakers / 3.5mm jack) over silent HDMI monitors
+        # if current sink is HDMI and an analog sink is available
+        if echo "$current_sink" | grep -qi "hdmi"; then
+            analog_sink=$(echo "$sinks" | grep -i "analog-stereo" | head -n 1)
+            if [ -n "$analog_sink" ]; then
+                pactl set-default-sink "$analog_sink" 2>/dev/null || true
+            fi
+        fi
+
+        # Unmute the selected sink while preserving the user's volume level
+        pactl set-sink-mute @DEFAULT_SINK@ 0 2>/dev/null || true
+    fi
+fi
+
+exit 0

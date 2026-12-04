@@ -1,0 +1,15 @@
+[Unit]
+Description=Flowork OS Sovereign Voice AI Toggle Desktop Widget
+After=default.target graphical-session.target
+PartOf=default.target
+
+[Service]
+Type=simple
+ExecStart=/opt/floworkos/bin/flowork-voice-widget
+Restart=always
+RestartSec=2s
+Environment=DISPLAY=:0
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target graphical-session.target

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Voice AI (ON / OFF)
+Comment=Saklar Cepat Suara Berdaulat Mr. Flow (Default OFF)
+Exec=/opt/floworkos/bin/flowork-voice-toggle
+Icon=audio-input-microphone
+Terminal=false
+Categories=System;Utility;Audio;
+StartupNotify=false
