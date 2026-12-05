@@ -5,9 +5,17 @@ use crate::telemetry::SystemMetrics;
 use serde::Deserialize;
 use std::fs;
 use std::sync::mpsc::{Receiver, TryRecvError};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const NEURAL_STATE_MAX_AGE_SECONDS: f64 = 120.0;
+pub const IDLE_REDRAW_INTERVAL: Duration = Duration::from_secs(2);
+
+pub fn idle_redraw_due(last_redraw: Option<Instant>, now: Instant) -> bool {
+    match last_redraw {
+        Some(last_redraw) => now.duration_since(last_redraw) >= IDLE_REDRAW_INTERVAL,
+        None => true,
+    }
+}
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct AgentActivity {
@@ -128,7 +136,7 @@ pub struct EngineState {
 }
 
 impl EngineState {
-    pub fn frame_interval_ms(&self) -> u32 {
+    pub fn tick_interval_ms(&self) -> u32 {
         if self.is_idle {
             200
         } else {
@@ -319,8 +327,8 @@ fn neural_state_is_active(neural: &NeuralState) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        expire_neural_state, neural_state_is_active, neural_state_is_fresh, AgentActivity,
-        EngineState, NeuralState, SystemMetrics,
+        expire_neural_state, idle_redraw_due, neural_state_is_active, neural_state_is_fresh,
+        AgentActivity, EngineState, NeuralState, SystemMetrics, IDLE_REDRAW_INTERVAL,
     };
     use crate::github_trending::TrendingRepository;
     use std::sync::mpsc;
@@ -337,18 +345,18 @@ mod tests {
     }
 
     #[test]
-    fn idle_uses_five_fps() {
+    fn idle_tick_runs_five_times_per_second() {
         let state = EngineState::new(
             1,
             1,
             empty_metrics_receiver(),
             empty_github_trending_receiver(),
         );
-        assert_eq!(state.frame_interval_ms(), 200);
+        assert_eq!(state.tick_interval_ms(), 200);
     }
 
     #[test]
-    fn active_uses_ten_fps() {
+    fn active_tick_runs_ten_times_per_second() {
         let mut state = EngineState::new(
             1,
             1,
@@ -356,7 +364,22 @@ mod tests {
             empty_github_trending_receiver(),
         );
         state.is_idle = false;
-        assert_eq!(state.frame_interval_ms(), 100);
+        assert_eq!(state.tick_interval_ms(), 100);
+    }
+
+    #[test]
+    fn idle_redraw_is_throttled_to_two_seconds() {
+        let last_redraw = Instant::now();
+
+        assert!(!idle_redraw_due(
+            Some(last_redraw),
+            last_redraw + IDLE_REDRAW_INTERVAL - Duration::from_millis(1)
+        ));
+        assert!(idle_redraw_due(
+            Some(last_redraw),
+            last_redraw + IDLE_REDRAW_INTERVAL
+        ));
+        assert!(idle_redraw_due(None, last_redraw));
     }
 
     #[test]
@@ -387,16 +410,16 @@ mod tests {
         );
         state.hovered_github_repo = Some(0);
         state.refresh_animation_activity(Instant::now());
-        assert_eq!(state.frame_interval_ms(), 100);
+        assert_eq!(state.tick_interval_ms(), 100);
 
         state.hovered_github_repo = None;
         state.github_click_feedback = Some((0, Instant::now() + Duration::from_secs(1)));
         state.refresh_animation_activity(Instant::now());
-        assert_eq!(state.frame_interval_ms(), 100);
+        assert_eq!(state.tick_interval_ms(), 100);
 
         state.github_click_feedback = Some((0, Instant::now() - Duration::from_secs(1)));
         state.refresh_animation_activity(Instant::now());
-        assert_eq!(state.frame_interval_ms(), 200);
+        assert_eq!(state.tick_interval_ms(), 200);
         assert_eq!(state.github_click_feedback, None);
     }
 

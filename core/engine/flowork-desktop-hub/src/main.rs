@@ -26,6 +26,7 @@ use std::time::{Duration, Instant};
 static mut GLOBAL_STATE: *mut EngineState = ptr::null_mut();
 static mut MAIN_WINDOW: *mut c_void = ptr::null_mut();
 static mut LAST_REPO_INPUT_COUNT: Option<usize> = None;
+static mut LAST_IDLE_REDRAW: Option<Instant> = None;
 static RUNNING: AtomicBool = AtomicBool::new(true);
 
 unsafe extern "C" fn on_draw(widget: *mut c_void, cr: *mut c_void, _data: *mut c_void) -> c_int {
@@ -219,11 +220,14 @@ unsafe extern "C" fn on_animation_tick(user_data: *mut c_void) -> c_int {
     };
     LAST_TICK = Some(now);
 
-    state.t += dt;
-    state.delta_t = dt;
-
     // Poll IPC telemetry (/dev/shm)
     state.poll_ipc();
+    if state.is_idle {
+        state.delta_t = 0.0;
+    } else {
+        state.t += dt;
+        state.delta_t = dt;
+    }
 
     let repo_count = state.github_trending.len().min(5);
     if LAST_REPO_INPUT_COUNT != Some(repo_count) {
@@ -231,13 +235,24 @@ unsafe extern "C" fn on_animation_tick(user_data: *mut c_void) -> c_int {
         LAST_REPO_INPUT_COUNT = Some(repo_count);
     }
 
-    // Redraw window
-    if !user_data.is_null() {
+    let should_redraw = if state.is_idle {
+        if idle_redraw_due(LAST_IDLE_REDRAW, now) {
+            LAST_IDLE_REDRAW = Some(now);
+            true
+        } else {
+            false
+        }
+    } else {
+        LAST_IDLE_REDRAW = None;
+        true
+    };
+
+    if should_redraw && !user_data.is_null() {
         gtk_widget_queue_draw(user_data);
     }
 
     g_timeout_add(
-        state.frame_interval_ms(),
+        state.tick_interval_ms(),
         Some(on_animation_tick),
         user_data,
     );

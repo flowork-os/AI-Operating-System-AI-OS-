@@ -36,7 +36,7 @@ Flowork OS transforms the X11 root desktop into a living spatial canvas. The wal
    - In `voice_daemon.py`, pre-extract normalized RMS audio energy in 40ms slices (25 FPS) using in-memory decoding.
    - Stream amplitude synchronously with audio playback to reflect syllable accents, speech cadence, and pauses between words.
 3. **Adaptive Rust Rendering:**
-   - `flowork-desktop-hub` refreshes at 5 FPS while idle and 10 FPS while neural state, audio spectrum, subtitle fade, or HUD activity is present.
+   - `flowork-desktop-hub` polls state at 5 Hz while idle but redraws the full-screen canvas at most once every 2 seconds; it freezes idle animation. Neural state, audio spectrum, subtitle fade, or HUD activity restores 10 FPS rendering.
    - Keep `/dev/shm` as the high-frequency state transport; do not write animation telemetry to persistent disk.
 4. **Rust Rendering Ownership:**
    - `state.rs` polls neural and audio state; `reactor.rs` renders the centered core, while `spectrum.rs` renders the active 200-bar visualizer and voice subtitle.

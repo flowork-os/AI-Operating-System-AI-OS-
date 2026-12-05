@@ -165930,8 +165930,8 @@
       "target": "/opt/floworkos/iso-builder/boot-skeleton/EFI/BOOT/fonts/unicode.pf2"
     },
     "core/bin/flowork-desktop-hub": {
-      "sha256": "ac0fbdd492afb70f1e0dcfd565b2f1664dfaff036836baa245ae5887be279495",
-      "size": 2365936,
+      "sha256": "db02c11647db29b53071ec8dd00fde797bca5efeeac63c3a42eb539ad4becff5",
+      "size": 2431480,
       "mode": "755",
       "target": "/opt/floworkos/bin/flowork-desktop-hub"
     },
