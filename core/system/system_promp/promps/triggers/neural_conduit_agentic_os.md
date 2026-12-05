@@ -44,7 +44,7 @@ keywords:
 
 ### 2.1 Option A: Central Living Tool Core (Desktop Layer)
 - Zero floating popups or invasive windows covering active user applications (IDE, browser, editors).
-- Embedded directly in the central circular HUD of the desktop wallpaper (`/opt/floworkos/theme/flowork-motion-ambient.py`) on the root desktop layer (`keep_below`).
+- Embedded directly in the central circular HUD of the desktop wallpaper (`/opt/floworkos/bin/flowork-desktop-hub`) on the root desktop layer (`keep_below`).
 - High-speed zero-latency state synchronization via RAM shared memory (`/dev/shm/flowork-neural-state.json` in `/opt/floworkos/theme/flowork_neural_bridge.py`).
 - **Empirical Visual Telemetry & Cognitive Lifecycle**:
   * Instant Prompt Reaction: On prompt send, synchronously triggers `thinking` with 0ms delay.
@@ -74,7 +74,7 @@ keywords:
 - **Shared Memory Spectrum Bridge**: `flowork-audio-spectrum` daemon continuously captures PipeWire sink monitor (`@DEFAULT_SINK@.monitor`) and microphone source (`@DEFAULT_SOURCE@`), computing 16-band log FFT spectrum and RMS energy, published to `/dev/shm/flowork-audio-spectrum.json` at ~30 FPS with ISO 226 loudness equalization.
 - **Docked Tab Equalizer**: When Conduit is collapsed, the bottom-docked tab animates 7 dynamic neon gradient equalizer bars (`#00ff66` to `#00f2fe`) bouncing to system playback (YouTube, media players) or mic speech, resting back to chevron on silence.
 - **Omnibar Spectrum Visualizer**: When expanded, `self.spectrum_widget` renders 9 glowing equalizer bars with peak dots adjacent to the voice mode button.
-- **Desktop Arc Reactor Resonance**: `flowork-motion-ambient.py` ingests the shared spectrum bands, driving acoustic flaring across its 40 radial ticks and modulating iris pulsation to all audio sources.
+- **Desktop Audio Feedback**: `state.rs` polls shared spectrum data for the Rust 200-bar visualizer; `reactor.rs` pulses the centered core from neural amplitude, while interactive radial sectors remain owned by `flowork-center-reactor-hud`.
 
 ### 3. Decommissioning & Systemd Standards
 - `flowork-mrflow-sidebar.service` is permanently disabled in user and global scopes.

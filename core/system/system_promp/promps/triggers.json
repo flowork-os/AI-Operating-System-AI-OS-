@@ -1326,6 +1326,12 @@
       "file": "triggers/reverse_engineer_anything_rea_audit.md",
       "rule": "Triggered when auditing ELF binaries, checking for secrets or source leaks, reverse engineering compiled artifacts, decompiling routines, or performing leak tests on Flowork OS binaries and packages.",
       "condition": "hasKeywords([\"reverse_engineer\", \"binary_analysis\", \"disassemble\", \"decompile\", \"rea_audit\", \"elf_analysis\", \"leak_test\"]) || promptContains([\"rea\", \"ra\", \"reverse engineer\", \"uji kebocoran\", \"leak test\", \"audit biner\", \"dekompilasi\", \"cek leak\", \"cek kebocoran\", \"analisis biner\"])"
+    },
+    {
+      "id": "pure_rust_desktop_hub",
+      "file": "triggers/pure_rust_desktop_hub.md",
+      "rule": "Triggered when building, auditing, refactoring, or managing the Flowork OS desktop wallpaper, living motion reactor, telemetry HUD, or desktop daemon services.",
+      "condition": "hasKeywords([\"desktop_hub\", \"living_motion\", \"cairo_desktop\", \"flowork_desktop_hub\", \"motion_ambient\"]) || promptContains([\"desktop rust\", \"motion ambient\", \"desktop hub\", \"living motion\", \"reactor hud\"])"
     }
   ]
 }

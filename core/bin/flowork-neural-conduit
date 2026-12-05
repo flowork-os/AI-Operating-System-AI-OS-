@@ -8518,6 +8518,8 @@ class FloworkNeuralConduit(Gtk.Window):
 
                     elif e_type == "error":
                         err_msg = ev.get("message", "")
+                        if self.runner.pending_tool_event:
+                            self.runner.complete_tool_activity(ev, phase="error")
                         if "session" in err_msg.lower() or "not found" in err_msg.lower():
                             self.active_session_id = None
                             self.clear_session_anchor()
@@ -8539,6 +8541,7 @@ class FloworkNeuralConduit(Gtk.Window):
 
                         # 1. Update shared neural state in RAM (/dev/shm) for Live Desktop HUD
                         try:
+                            self.runner.begin_tool_activity(ev)
                             flowork_neural_bridge.set_neural_state(
                                 state="tool_use",
                                 tool_name=t_name,
@@ -8577,6 +8580,10 @@ class FloworkNeuralConduit(Gtk.Window):
                         st = ev.get("status", "success")
                         ec = 0 if st == "success" else 1
                         logs = [l.strip() for l in str(out_str).splitlines() if l.strip()][-6:]
+
+                        self.runner.complete_tool_activity(
+                            ev, phase="done" if st == "success" else "error"
+                        )
 
                         # Transitional deliberation state so desktop theme animates during tool pause
                         try:

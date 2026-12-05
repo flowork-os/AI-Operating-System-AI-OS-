@@ -8,6 +8,7 @@
 
 import os
 import json
+import sys
 import time
 
 STATE_FILE = "/dev/shm/flowork-neural-state.json"
@@ -45,12 +46,25 @@ def get_tool_morphology(tool_name: str) -> str:
 
 def set_neural_state(state: str, tool_name: str = "", morphology: str = "", action: str = "", amplitude: float = 0.0,
                      command: str = "", logs: list = None, exit_code: int = 0, duration_ms: int = 0, status: str = "",
-                     args: dict = None, reason: str = None):
+                     args: dict = None, reason: str = None, agent_activity: dict = None):
     """
     Atomically updates the neural reactor state in shared memory (/dev/shm).
     state: "idle" | "thinking" | "tool_use" | "speaking"
     """
     try:
+        previous = {}
+        if os.path.exists(STATE_FILE):
+            try:
+                with open(STATE_FILE, "r", encoding="utf-8") as rf:
+                    value = json.load(rf)
+                if isinstance(value, dict):
+                    previous = value
+            except (OSError, ValueError) as exc:
+                print(
+                    f"[neural-bridge] previous state unavailable ({type(exc).__name__})",
+                    file=sys.stderr,
+                )
+
         morph = morphology
         if not morph:
             if state == "speaking":
@@ -74,14 +88,8 @@ def set_neural_state(state: str, tool_name: str = "", morphology: str = "", acti
         elif isinstance(cur_args, dict) and (cur_args.get("reason") or cur_args.get("goal")):
             cur_reason = str(cur_args.get("reason") or cur_args.get("goal") or "").strip()
         elif state in ("deliberation", "thinking", "tool_use"):
-            try:
-                if os.path.exists(STATE_FILE):
-                    with open(STATE_FILE, "r", encoding="utf-8") as rf:
-                        prev = json.load(rf)
-                        if time.time() - prev.get("timestamp", 0) <= 120.0:
-                            cur_reason = str(prev.get("reason") or "").strip()
-            except Exception:
-                pass
+            if time.time() - previous.get("timestamp", 0) <= 120.0:
+                cur_reason = str(previous.get("reason") or "").strip()
 
         data = {
             "state": state,
@@ -98,12 +106,21 @@ def set_neural_state(state: str, tool_name: str = "", morphology: str = "", acti
             "status": status or ("running" if state in ("tool_use", "thinking", "deliberation") else "idle"),
             "timestamp": time.time()
         }
+        saved_activity = agent_activity or previous.get("agent_activity")
+        if isinstance(saved_activity, dict):
+            data["agent_activity"] = saved_activity
+
         tmp_file = f"{STATE_FILE}.tmp"
         with open(tmp_file, "w", encoding="utf-8") as f:
             json.dump(data, f)
         os.replace(tmp_file, STATE_FILE)
-    except Exception:
-        pass
+        return True
+    except Exception as exc:
+        print(
+            f"[neural-bridge] state update failed ({type(exc).__name__})",
+            file=sys.stderr,
+        )
+        return False
 
 def get_neural_state():
     """Reads current neural state from shared memory with auto-expiration guard."""
@@ -113,11 +130,14 @@ def get_neural_state():
                 data = json.load(f)
                 # Auto expire if state is older than 60 seconds to prevent stale states
                 if time.time() - data.get("timestamp", 0) > 60.0:
-                    return {
+                    idle_state = {
                         "state": "idle", "morphology": "morph-idle", "amplitude": 0.0,
                         "tool_name": "", "action": "", "reason": "", "command": "", "args": {}, "logs": [],
                         "exit_code": 0, "duration_ms": 0, "status": "idle", "timestamp": 0
                     }
+                    if isinstance(data.get("agent_activity"), dict):
+                        idle_state["agent_activity"] = data["agent_activity"]
+                    return idle_state
                 return data
     except Exception:
         pass

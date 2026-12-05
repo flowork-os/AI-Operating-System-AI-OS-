@@ -63,6 +63,187 @@ def sanitize_clause(text: str) -> str:
 
 ABBREV_SET = {'mr.', 'dr.', 'prof.', 'no.', 'vs.', 'dll.', 'dsb.', 'dst.', 'etc.', 'inc.', 'ltd.'}
 
+ACTIVITY_LINE_LIMIT = 5
+ACTIVITY_LINE_LENGTH = 96
+ACTIVITY_SECRET_RE = re.compile(
+    r"(?i)\b(api[_-]?key|secret|token|password|passwd|authorization)\b(\s*[:=]\s*)([^\s,;]+)"
+)
+ACTIVITY_TOKEN_RE = re.compile(
+    r"\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9_]{16,}|AKIA[A-Z0-9]{16})\b"
+)
+
+
+def _tool_name(event):
+    if not isinstance(event, dict):
+        return ""
+    return str(event.get("tool_name") or event.get("tool") or event.get("name") or "")[:96]
+
+
+def _tool_arguments(event):
+    if not isinstance(event, dict):
+        return {}
+    for key in ("parameters", "args", "arguments", "input"):
+        value = event.get(key)
+        if isinstance(value, dict):
+            return value
+    return {}
+
+
+def _argument_value(arguments, *keys):
+    for key in keys:
+        value = arguments.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def _result_text(value, depth=0):
+    if depth > 4 or value is None:
+        return ""
+    if isinstance(value, str):
+        text = value[:8192]
+        try:
+            decoded = json.loads(text)
+        except (json.JSONDecodeError, TypeError):
+            return text
+        if isinstance(decoded, (dict, list)):
+            return _result_text(decoded, depth + 1)
+        return text
+    if isinstance(value, list):
+        return "\n".join(
+            text for text in (_result_text(item, depth + 1) for item in value) if text
+        )[:8192]
+    if isinstance(value, dict):
+        path = value.get("file_path") or value.get("path")
+        if isinstance(path, str) and path:
+            details = [f"Saved: {path}"]
+            width = value.get("width")
+            height = value.get("height")
+            if isinstance(width, (int, float)) and isinstance(height, (int, float)):
+                details.append(f"Image: {int(width)}x{int(height)}")
+            return "\n".join(details)
+        for key in ("text", "content", "output", "stdout", "message", "result"):
+            if key in value:
+                text = _result_text(value[key], depth + 1)
+                if text:
+                    return text
+    return ""
+
+
+def _safe_activity_lines(value, limit=ACTIVITY_LINE_LIMIT):
+    text = _result_text(value) if not isinstance(value, str) else value[:8192]
+    if not text or "base64," in text[:512].lower():
+        return []
+
+    lines = []
+    for raw_line in text.splitlines():
+        if len(raw_line) > 2048 and not any(char.isspace() for char in raw_line):
+            continue
+        line = "".join(char for char in raw_line if char.isprintable() or char == "\t")
+        line = ACTIVITY_SECRET_RE.sub(r"\1\2[REDACTED]", line)
+        line = ACTIVITY_TOKEN_RE.sub("[REDACTED]", line)
+        line = line.rstrip()
+        if not line.strip():
+            continue
+        if len(line) > ACTIVITY_LINE_LENGTH:
+            line = line[:ACTIVITY_LINE_LENGTH - 3] + "..."
+        lines.append(line)
+        if len(lines) >= limit:
+            break
+    return lines
+
+
+def _tool_activity_payload(tool_event, phase, result_event=None):
+    tool_name = _tool_name(tool_event)
+    if not tool_name:
+        return None
+
+    name = tool_name.lower()
+    arguments = _tool_arguments(tool_event)
+    if any(token in name for token in ("screenshot", "screen_capture", "capture_screen")):
+        action, morphology = "SCREENSHOT", "morph-camera"
+    elif "replace" in name or "patch" in name or "diff" in name:
+        action, morphology = "REPLACE", "morph-diff"
+    elif any(token in name for token in ("edit", "write", "create_file")):
+        action, morphology = "EDIT", "morph-blueprint"
+    elif any(token in name for token in ("read", "view", "inspect", "open_file")):
+        action, morphology = "READ", "morph-laser"
+    elif any(token in name for token in ("search", "grep", "find")):
+        action, morphology = "SEARCH", "morph-radar"
+    else:
+        action, morphology = "TOOL", "morph-terminal"
+
+    file_path = _argument_value(
+        arguments, "AbsolutePath", "TargetFile", "FilePath", "file_path", "path", "filename"
+    )
+    if not file_path and action == "SCREENSHOT":
+        file_path = _argument_value(arguments, "target", "Target")
+    file_label = re.split(r"[/\\]", file_path.rstrip("/\\"))[-1] if file_path else ""
+
+    logs = []
+    if action == "REPLACE":
+        old_text = _argument_value(
+            arguments, "OldString", "old_string", "old_text", "search", "target"
+        )
+        new_text = _argument_value(
+            arguments, "NewString", "new_string", "new_text", "replace", "replacement"
+        )
+        logs.extend(f"- {line}" for line in _safe_activity_lines(old_text, limit=2))
+        logs.extend(f"+ {line}" for line in _safe_activity_lines(new_text, limit=3))
+    elif action == "EDIT":
+        content = _argument_value(arguments, "content", "Content", "new_content", "NewContent")
+        logs.extend(f"+ {line}" for line in _safe_activity_lines(content))
+    elif action == "READ":
+        if phase == "running":
+            logs = ["READING FILE"]
+        else:
+            logs = _safe_activity_lines(_result_text(result_event))
+    elif action == "SCREENSHOT":
+        if phase == "running":
+            target = _argument_value(arguments, "target", "Target") or "screen"
+            logs = [f"CAPTURING {target.upper()}"]
+        else:
+            logs = _safe_activity_lines(_result_text(result_event))
+    elif result_event:
+        logs = _safe_activity_lines(_result_text(result_event))
+
+    if not logs:
+        logs = [f"{action} {phase.upper()}"]
+
+    result_error = False
+    if isinstance(result_event, dict):
+        result_error = bool(
+            result_event.get("is_error")
+            or result_event.get("error")
+            or result_event.get("status") == "error"
+        )
+    status = "error" if result_error else phase
+    exit_code = -1 if status == "running" else (1 if status == "error" else 0)
+    command = file_label or tool_name
+    activity = {
+        "tool_name": tool_name,
+        "action": action,
+        "morphology": morphology,
+        "command": command,
+        "logs": logs[:ACTIVITY_LINE_LIMIT],
+        "status": status,
+        "timestamp": time.time(),
+    }
+
+    return {
+        "state": "tool_use",
+        "tool_name": tool_name,
+        "morphology": morphology,
+        "action": action,
+        "amplitude": 0.0,
+        "command": command,
+        "logs": logs[:ACTIVITY_LINE_LIMIT],
+        "exit_code": exit_code,
+        "status": status,
+        "args": {"file_path": file_label} if file_label else {},
+        "agent_activity": activity,
+    }
+
 
 def extract_sentences_streaming(buf: str, is_final: bool = False):
     """Splits a streaming text buffer into sentence-length chunks for voice synthesis."""
@@ -111,9 +292,37 @@ class FloworkAgentRunner:
         self.active_turn_id = 0
         self.message_queue = []
         self.queue_lock = threading.Lock()
+        self.pending_tool_event = None
 
     def set_callback(self, cb):
         self.event_callback = cb
+
+    def publish_tool_activity(self, tool_event, phase, result_event=None):
+        payload = _tool_activity_payload(tool_event, phase, result_event)
+        if not payload:
+            return
+        try:
+            theme_dir = "/opt/floworkos/theme"
+            if theme_dir not in sys.path:
+                sys.path.insert(0, theme_dir)
+            import flowork_neural_bridge
+            if flowork_neural_bridge.set_neural_state(**payload) is False:
+                log_runner("HUD activity state update was rejected by the neural bridge")
+        except Exception as exc:
+            log_runner(f"HUD activity update failed ({type(exc).__name__})")
+
+    def begin_tool_activity(self, event):
+        self.pending_tool_event = event
+        self.publish_tool_activity(event, "running")
+
+    def complete_tool_activity(self, event, phase="done"):
+        source = self.pending_tool_event or event
+        self.publish_tool_activity(source, phase, event)
+        self.pending_tool_event = None
+
+    def handle_tool_result(self, event):
+        self.complete_tool_activity(event)
+        self.event_callback("tool_result", event)
 
     def is_running(self):
         return self.is_busy and self.active_proc is not None
@@ -339,6 +548,7 @@ class FloworkAgentRunner:
                 self.active_proc = proc
 
             self.event_callback("turn_start", {"turn_id": my_turn_id, "prompt": prompt})
+            self.pending_tool_event = None
 
             last_activity = [time.time()]
             INFERENCE_TIMEOUT = 360.0
@@ -566,10 +776,11 @@ class FloworkAgentRunner:
                                         process_voice_delta(c_txt)
                                         self.event_callback("content", {"text": c_txt, "full": full_text_accum})
                                 elif ev_type == "tool_use":
+                                    self.begin_tool_activity(ev)
                                     vocalize_tool_use(ev)
                                     self.event_callback("tool_use", ev)
                                 elif ev_type == "tool_result":
-                                    self.event_callback("tool_result", ev)
+                                    self.handle_tool_result(ev)
                                 elif ev_type in ("result", "done"):
                                     c_txt = ev.get("result") or ev.get("summary") or ev.get("text") or ""
                                     if c_txt:
@@ -605,10 +816,11 @@ class FloworkAgentRunner:
                                 if th_txt:
                                     self.event_callback("thought", {"text": th_txt})
                             elif ev_type == "tool_use":
+                                self.begin_tool_activity(ev)
                                 vocalize_tool_use(ev)
                                 self.event_callback("tool_use", ev)
                             elif ev_type == "tool_result":
-                                self.event_callback("tool_result", ev)
+                                self.handle_tool_result(ev)
                             elif ev_type in ("result", "done"):
                                 c_txt = ev.get("result") or ev.get("summary") or ev.get("text") or ""
                                 if c_txt:
@@ -649,6 +861,13 @@ class FloworkAgentRunner:
             log_runner(f"Exception during turn #{my_turn_id} ({type(ex).__name__})")
             self.event_callback("error", {"message": str(ex)})
         finally:
+            if self.pending_tool_event:
+                self.publish_tool_activity(
+                    self.pending_tool_event,
+                    "error",
+                    {"is_error": True},
+                )
+                self.pending_tool_event = None
             with self.turn_lock:
                 if self.active_proc == proc:
                     self.active_proc = None

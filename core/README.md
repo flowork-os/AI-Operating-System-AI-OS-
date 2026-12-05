@@ -125,6 +125,7 @@
   * **Dual-Surface Optical Ice Translucency:** 440x440 1:1 retina vector architecture with 28px hardware-accelerated blur, convex pills, concave control troughs, gradient white specular rims (0.16 to 0.05 opacity), razor matrix green (`#00ff66`), and electric cyan (`#00f2fe`).
   * **Acoustic Speech Vibration & Tempo Sync:** The Arc Reactor pulses and ripples in real-time acoustic frequency synchronization with voice synthesis and audio playback tempo.
   * **Agentic Tool Telemetry Reactor:** Real-time state indicators (Idle Orbit, Cognitive Synthesis, Actuator Pulse, Tool Execution Orbit, Self-Correction Surge) running at <0.4% CPU overhead.
+  * **Pure Rust Desktop Engine (`flowork-desktop-hub`):** GTK/Cairo desktop overlay implemented in Rust with native FFI. It renders the centered reactor core, an audio-reactive 200-bar spectrum, voice subtitles, and a top-left activity panel with bounded, redacted read/edit output. The panel retains the last real tool result while idle; it has no simulated code stream. Its timer adapts between 5 FPS at idle and 10 FPS during activity; it has no `libpython` dependency.
 
 ### 7. 🪟 Windows Apps & Zero-Risk Drive Integration (`wine-staging` & NTFS Access)
 * **The Pain:** Switching to a new OS often means losing access to your favorite Windows software or worrying about losing your existing Windows files.

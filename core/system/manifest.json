@@ -1,26 +1,26 @@
 {
   "format_version": "1.1",
-  "generated_at": "2026-12-04T23:59:09Z",
+  "generated_at": "2026-12-05T17:38:37Z",
   "version": "1.0.0",
-  "manifest_id": "e6bd084ff0b002dee4f664ab79dee50b6d99cc97c287786058b8c6a862f5f102",
+  "manifest_id": "a5a179083fc6974f56a04d66efdf315111e47da9dd49f4596d6e74839568da03",
   "commit": "",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
-  "total_files": 27651,
-  "total_symlinks": 348,
-  "total_bytes": 1748355190,
+  "total_files": 27667,
+  "total_symlinks": 345,
+  "total_bytes": 1749283924,
   "files": {
     "core/.gitignore": {
-      "sha256": "9420ee255ab23e0fad9e78bf2f84ea21e5a8f773fcfc701551a315d6ee4debb1",
-      "size": 2539,
+      "sha256": "df2618da0f9344302ad17701a4fc54c1b1cd43f2cc96089a78211e53a84429f2",
+      "size": 2789,
       "mode": "664",
       "target": "/opt/floworkos/.gitignore"
     },
     "core/README.md": {
-      "sha256": "a2c2117ede9fa4c1468d925a4d86a2559aa62ed90324b50463151096ab02f82a",
-      "size": 29510,
-      "mode": "664",
+      "sha256": "eb7fe4103c6df05fcb3094bcc04b1dded373b39f7825cd9a9d813b5c18ac2c59",
+      "size": 29983,
+      "mode": "100644",
       "target": "/opt/floworkos/README.md"
     },
     "core/llms.txt": {
@@ -42,9 +42,9 @@
       "target": "/opt/floworkos/License.md"
     },
     "core/ARCHITECT.md": {
-      "sha256": "3bc6dfbee62f7536974f3d0ef2a5f2208d35088542bdc25cb80c83ea3c3c227f",
-      "size": 34969,
-      "mode": "664",
+      "sha256": "b51e4d0ae0e5c0abb47ee98a6e953d92b4d893c50d2c5b610cc29c6aa01420af",
+      "size": 35461,
+      "mode": "100644",
       "target": "/opt/floworkos/ARCHITECT.md"
     },
     "core/qc_evolution_suite.py": {
@@ -3570,9 +3570,9 @@
       "target": "/opt/floworkos/tools/cgroup_guardian/run"
     },
     "core/theme/flowork_neural_bridge.py": {
-      "sha256": "7d9e953ebb7d15826efe68b47aec01f1ef4119eec9a26b2ef30e75167d83b591",
-      "size": 5790,
-      "mode": "775",
+      "sha256": "f6b772448ecdd05bd895276e47d3f98c4b77a294564594534b10dd0865516cc8",
+      "size": 6596,
+      "mode": "100755",
       "target": "/opt/floworkos/theme/flowork_neural_bridge.py"
     },
     "core/theme/generate-xfwm4-theme.py": {
@@ -124061,6 +124061,12 @@
       "mode": "775",
       "target": "/opt/floworkos/bin/flowfs-indexer-daemon"
     },
+    "core/bin/flow-app": {
+      "sha256": "116a8772fae5497a97d1616ffdd848b077340ad05135c270fe0271babb2f674b",
+      "size": 16401,
+      "mode": "775",
+      "target": "/opt/floworkos/bin/flow-app"
+    },
     "core/bin/flowork-voice-toggle": {
       "sha256": "650eadf43eecb7c7314d3674ca972c305cc5f0c46e53119914ee5aac1522fed5",
       "size": 2251,
@@ -124236,9 +124242,9 @@
       "target": "/opt/floworkos/bin/flowork-voice"
     },
     "core/bin/flowork-neural-conduit": {
-      "sha256": "5c90da4f5fd6a6581c9e5aa6f86a8308a8986e2a653cb48d51c13c221ad8cbeb",
-      "size": 454455,
-      "mode": "775",
+      "sha256": "d0eceb33a684f0b9d9b0876d381ec2da62dc49930c0c4e93dc9ed78597ceb591",
+      "size": 454824,
+      "mode": "100755",
       "target": "/opt/floworkos/bin/flowork-neural-conduit"
     },
     "core/bin/flowork-suno-cover": {
@@ -124746,8 +124752,8 @@
       "target": "/opt/floworkos/bin/flowork-app-sync-daemon"
     },
     "core/bin/flowork_sync_policy.py": {
-      "sha256": "9964777d676bd70663352870f8ebb7752e2cd519c7f03c658dbd3c62ededbc4f",
-      "size": 6135,
+      "sha256": "3a1a1aaf042ff8ce48efea10fe2ada7d11fed73fdd9f7eadeebbaed504f50696",
+      "size": 7265,
       "mode": "664",
       "target": "/opt/floworkos/bin/flowork_sync_policy.py"
     },
@@ -124896,14 +124902,14 @@
       "target": "/opt/floworkos/iso-builder/package-assets.sh"
     },
     "core/iso-builder/build-live-iso.sh": {
-      "sha256": "00f86588fd0e9b17e42d51bd91c954d367710fba10262bae71b19a904cae1f75",
-      "size": 84662,
+      "sha256": "9a7b48c1046a38b8deae0f316a7064e21bf2fea76307c6d38fa547d72240d0a3",
+      "size": 92084,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/build-live-iso.sh"
     },
     "core/iso-builder/release-iso.sh": {
-      "sha256": "171d9ce82105c3885525aec269cdeb66ad43ac1896ee8f483f45a5589f4faac8",
-      "size": 19815,
+      "sha256": "d838c48638b7d5a47e218dc84001a90e8586ae7582697704d420fa1d362c9745",
+      "size": 19662,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/release-iso.sh"
     },
@@ -125502,8 +125508,8 @@
       "target": "/opt/floworkos/apps/flowork-authenticator/assets/flowork-authenticator.svg"
     },
     "core/tests/test_sync_policy.py": {
-      "sha256": "d40d98b9a55446b734007f5007af1da2917b625c2f0a489f43742f79017c32d5",
-      "size": 5755,
+      "sha256": "52f23f7625e2434a673f9c4486fd24f92f9994ddc5fb762869c99237264ea1da",
+      "size": 6450,
       "mode": "664",
       "target": "/opt/floworkos/tests/test_sync_policy.py"
     },
@@ -132834,7 +132840,7 @@
       "target": "/opt/floworkos/connector/bin/flowork-connector"
     },
     "core/connector/config/models.json": {
-      "sha256": "45b68fa706ebcea331353c3e38ca92eb396fd656a098f67e6259fd0d84ba77f4",
+      "sha256": "aac84ab4561de04402a76cfc2f34f5fcdc311303529151465f806b3bca01d87e",
       "size": 10925,
       "mode": "664",
       "target": "/opt/floworkos/connector/config/models.json"
@@ -137729,12 +137735,6 @@
       "mode": "775",
       "target": "/opt/floworkos/share/golden/Desktop/floworkos.desktop"
     },
-    "core/share/golden/Desktop/code.desktop": {
-      "sha256": "303fb1528c12a81596525592ff75d988ad02429a9423c1dfbbfb8c0b02b33986",
-      "size": 754,
-      "mode": "775",
-      "target": "/opt/floworkos/share/golden/Desktop/code.desktop"
-    },
     "core/share/golden/Desktop/flowork-installer.desktop": {
       "sha256": "880c1f139eb851a0ae49bdfea5630377c8918732c706781c0c4ae71cb215e87a",
       "size": 365,
@@ -137874,9 +137874,9 @@
       "target": "/opt/floworkos/lib/libflowork-glass.so"
     },
     "core/lib/flowork_agent_runner.py": {
-      "sha256": "ff94caf50ed5c10076d926b19098cf75993a7e36cf0b0e499c064320a457b203",
-      "size": 32923,
-      "mode": "775",
+      "sha256": "4e27843cbee1f3015a50b72ab7f097620cb31b22b1ddcc000b24777cdf7b36f0",
+      "size": 41114,
+      "mode": "100755",
       "target": "/opt/floworkos/lib/flowork_agent_runner.py"
     },
     "core/system/glass_hud_spec.md": {
@@ -138330,9 +138330,9 @@
       "target": "/opt/floworkos/system/calamares/modules/grubcfg.conf"
     },
     "core/system/systemd-user/flowork-motion-ambient.service": {
-      "sha256": "246481d52319a6f24e80513cd82a83108b43e034216f6230ab7b0258759fa190",
-      "size": 390,
-      "mode": "664",
+      "sha256": "b070829a4a32bce69cdc69e569a11654ed24c7ccbe8944bf3ee148ec62f83da8",
+      "size": 382,
+      "mode": "100644",
       "target": "/opt/floworkos/system/systemd-user/flowork-motion-ambient.service"
     },
     "core/system/systemd-user/flowork-android-subsystem.service": {
@@ -138582,9 +138582,9 @@
       "target": "/opt/floworkos/system/systemd/flowork-sandbox-fix.timer"
     },
     "core/system/systemd/flowork-motion-ambient.service": {
-      "sha256": "b6e82a96098847c0590f8841bd91c9fda858b7d15ad39493829f24aff7e12128",
-      "size": 370,
-      "mode": "664",
+      "sha256": "b070829a4a32bce69cdc69e569a11654ed24c7ccbe8944bf3ee148ec62f83da8",
+      "size": 382,
+      "mode": "100644",
       "target": "/opt/floworkos/system/systemd/flowork-motion-ambient.service"
     },
     "core/system/systemd/flowork-forex-calendar-hud.service": {
@@ -138876,9 +138876,9 @@
       "target": "/opt/floworkos/system/system_promp/SKILL.md"
     },
     "core/system/system_promp/promps/triggers.json": {
-      "sha256": "a40ce5d72ded1d37788cb06a6464a94a1ee677d0c460dfa78059bde1c8d9f92f",
-      "size": 110239,
-      "mode": "664",
+      "sha256": "18d5480ecfb133a89bd0df788ed432848edb6689fef9ad3e877d228bb4781e30",
+      "size": 110764,
+      "mode": "100644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers.json"
     },
     "core/system/system_promp/promps/README.md": {
@@ -139518,9 +139518,9 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/devto_seo_publisher.md"
     },
     "core/system/system_promp/promps/triggers/neural_conduit_agentic_os.md": {
-      "sha256": "e666149ec632e91804e8f0cb7d3b7658ca4c66c785613d0fd9bde8edcf54e933",
-      "size": 6313,
-      "mode": "664",
+      "sha256": "d821f06658327387e2b8fb8dbc4788991f678a31c7aea436890bf77c0f4a84e5",
+      "size": 6342,
+      "mode": "100644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/neural_conduit_agentic_os.md"
     },
     "core/system/system_promp/promps/triggers/hook_context.md": {
@@ -139722,9 +139722,9 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/voice_daemon_acoustic_housekeeper.md"
     },
     "core/system/system_promp/promps/triggers/living_wallpaper_synaptic_reactor.md": {
-      "sha256": "7aaa8033d831d82809013ebda88df735fa5fad7b97294a8f9d7e4ba0aab4dc84",
-      "size": 2435,
-      "mode": "664",
+      "sha256": "326ee0b08b3011a84f2a124d281a55c48f6c256b8f02f32f3e44eb006268963c",
+      "size": 2152,
+      "mode": "100644",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/living_wallpaper_synaptic_reactor.md"
     },
     "core/system/system_promp/promps/triggers/core_applications_pillar_invariants.md": {
@@ -142542,7 +142542,7 @@
       "target": "/etc/skel/.config/mimeapps.list"
     },
     "skel/.config/dconf/user": {
-      "sha256": "dceb0a95198731284f9f050f199ea72fa1f17a59624a6c79df1826bf1faf597e",
+      "sha256": "452c7b89e8591360c86ae6cf8751bbf0e40668e4d5518c3ba323114389305267",
       "size": 7587,
       "mode": "664",
       "target": "/etc/skel/.config/dconf/user"
@@ -162372,8 +162372,8 @@
       "target": "/etc/skel/.config/nemo/bookmark-metadata"
     },
     "skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml": {
-      "sha256": "14ef7c85434362311aafaf15deccd64d5ed28eb29a63cd01511598857cb86708",
-      "size": 731,
+      "sha256": "b33a2d6f5441cea5d9658458d4a2c3989c0ec0a9242ae25697023d8319d9ef4f",
+      "size": 5186,
       "mode": "664",
       "target": "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
     },
@@ -162390,8 +162390,8 @@
       "target": "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-settings-editor.xml"
     },
     "skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml": {
-      "sha256": "e10558481ca10dbbcad0b51ef3983ad02da06e3a877fea1367021f00c5facd21",
-      "size": 6433,
+      "sha256": "c91614d89e937deb57af2e4e7172c40ab656d9b3894793deadf97e85508d248b",
+      "size": 6400,
       "mode": "664",
       "target": "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
     },
@@ -162420,14 +162420,14 @@
       "target": "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
     },
     "skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-notifyd.xml": {
-      "sha256": "4ed621ef594e6998c5711a4e59a80308651b2e5ea72aefb3246bdfa24e632bb4",
-      "size": 1364,
+      "sha256": "d4bdcc70c2fa6565b3f694824886a95853d53b87c182b492c64d552fffe12c04",
+      "size": 1306,
       "mode": "664",
       "target": "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-notifyd.xml"
     },
     "skel/.config/xfce4/panel/whiskermenu-1.rc": {
-      "sha256": "3c5acefcc045bc38012a9936dda979a922013a91b98cf411bd58ba5217a6d801",
-      "size": 1638,
+      "sha256": "feb6eb22b6747402c890da982f0bb8a814749ba148f60353e9cd74b6abe03668",
+      "size": 1621,
       "mode": "644",
       "target": "/etc/skel/.config/xfce4/panel/whiskermenu-1.rc"
     },
@@ -162497,16 +162497,22 @@
       "mode": "664",
       "target": "/etc/skel/.config/flowork/seo_radar.json"
     },
+    "skel/.config/flowork/wallpaper.conf": {
+      "sha256": "92b92884955e5a53e9710c17e23bd11d4a1a635f6c6c65ff51b33b70c05f02d9",
+      "size": 59,
+      "mode": "664",
+      "target": "/etc/skel/.config/flowork/wallpaper.conf"
+    },
     "skel/.config/flowork/theme.json": {
-      "sha256": "78772d1514c592d4007d795f021ba7ca0c302599ba35f97bb1c7b5d7884a8c64",
+      "sha256": "7fa7bbcbf9b7a1c1c161170d882221d9489d8089a50cc3386e0c62c2e5f776f8",
       "size": 765,
       "mode": "664",
       "target": "/etc/skel/.config/flowork/theme.json"
     },
     "skel/.config/systemd/user/flowork-motion-ambient.service": {
-      "sha256": "b6e82a96098847c0590f8841bd91c9fda858b7d15ad39493829f24aff7e12128",
-      "size": 370,
-      "mode": "664",
+      "sha256": "b070829a4a32bce69cdc69e569a11654ed24c7ccbe8944bf3ee148ec62f83da8",
+      "size": 382,
+      "mode": "100644",
       "target": "/etc/skel/.config/systemd/user/flowork-motion-ambient.service"
     },
     "skel/.config/systemd/user/flowork-android-subsystem.service": {
@@ -163001,12 +163007,6 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/icons/hicolor/256x256/apps/popamp.png"
     },
-    "skel/.local/share/icons/hicolor/256x256/apps/org.telegram.desktop.png": {
-      "sha256": "3fb1400c7dc9bbc3b5cb3ffedcbf4a9b09c53e28b57a7ff33a8a6b9048864090",
-      "size": 20473,
-      "mode": "664",
-      "target": "/etc/skel/.local/share/icons/hicolor/256x256/apps/org.telegram.desktop.png"
-    },
     "skel/.local/share/icons/hicolor/256x256/apps/distributor-logo-debian.png": {
       "sha256": "dce5bfb8d6b5f6fb42878dc84c26cdd8c071d5b137f17dc746fac5e769973175",
       "size": 8393,
@@ -163145,6 +163145,12 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/icons/hicolor/48x48/apps/effectcraft.png"
     },
+    "skel/.local/share/icons/hicolor/48x48/apps/floworkos.png": {
+      "sha256": "9e37468ca01e307a83aad3ad27e6a03abaea02799fae5aed37877dd2d407a95f",
+      "size": 24305,
+      "mode": "644",
+      "target": "/etc/skel/.local/share/icons/hicolor/48x48/apps/floworkos.png"
+    },
     "skel/.local/share/icons/hicolor/48x48/apps/audacity.png": {
       "sha256": "39b70cf5ef183d0e9159564f41b08f6859c90962bb98a9f6ba596861030e3875",
       "size": 2117,
@@ -163223,6 +163229,12 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/icons/hicolor/48x48/apps/designcraft.png"
     },
+    "skel/.local/share/icons/hicolor/48x48/apps/flowork-recorder.png": {
+      "sha256": "2cdae9b5a5002b719f7997f72e461bf6a33d58b363963d428318601adf954b22",
+      "size": 742,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/icons/hicolor/48x48/apps/flowork-recorder.png"
+    },
     "skel/.local/share/icons/hicolor/48x48/apps/com.openai.chatgpt.png": {
       "sha256": "b765b482fd5cf1ae2d814ed0dd1e77a359d04348208f4fc4c96ce3b15f9c1842",
       "size": 2190,
@@ -163234,6 +163246,12 @@
       "size": 156366,
       "mode": "664",
       "target": "/etc/skel/.local/share/icons/hicolor/48x48/apps/flowork-edits.png"
+    },
+    "skel/.local/share/icons/hicolor/48x48/apps/flowork-recorder-bright.png": {
+      "sha256": "2cdae9b5a5002b719f7997f72e461bf6a33d58b363963d428318601adf954b22",
+      "size": 742,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/icons/hicolor/48x48/apps/flowork-recorder-bright.png"
     },
     "skel/.local/share/icons/hicolor/48x48/apps/vectorcraft.png": {
       "sha256": "9b43f371eb659b191670dd53e00fe533e6ff139ecf1927f45a46507544b309ad",
@@ -163360,6 +163378,12 @@
       "size": 48726,
       "mode": "664",
       "target": "/etc/skel/.local/share/icons/hicolor/48x48/apps/solidcraft.png"
+    },
+    "skel/.local/share/icons/hicolor/48x48/apps/flowork-recorder-recording.png": {
+      "sha256": "1a0187d7aa47a32c2698bc21d1301b88933872d414fddbf9b818fe02be91f487",
+      "size": 1834,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/icons/hicolor/48x48/apps/flowork-recorder-recording.png"
     },
     "skel/.local/share/icons/hicolor/48x48/apps/photocraft.png": {
       "sha256": "5d1d3143632f74103432d953d6f2f95238a603e2c65039e4f9271826c6d7a83f",
@@ -163523,24 +163547,6 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/icons/hicolor/32x32/apps/debian-swirl.png"
     },
-    "skel/.local/share/icons/hicolor/symbolic/apps/org.telegram.desktop-symbolic.svg": {
-      "sha256": "a93380f2c7e6aae4d5fde8940020bd966e97ad8c4880f45c016edfef3f5193e1",
-      "size": 1550,
-      "mode": "664",
-      "target": "/etc/skel/.local/share/icons/hicolor/symbolic/apps/org.telegram.desktop-symbolic.svg"
-    },
-    "skel/.local/share/icons/hicolor/symbolic/apps/org.telegram.desktop-attention-symbolic.svg": {
-      "sha256": "2b67ee19839dbbb9f57f2d7433fd6dc1059634d6d081c5e4c422c14f53fcfcc7",
-      "size": 1621,
-      "mode": "664",
-      "target": "/etc/skel/.local/share/icons/hicolor/symbolic/apps/org.telegram.desktop-attention-symbolic.svg"
-    },
-    "skel/.local/share/icons/hicolor/symbolic/apps/org.telegram.desktop-mute-symbolic.svg": {
-      "sha256": "efa1439bd60b58db7b755f5d21be854ea686a0e1e2f1aa6e43bf35c083ee72fc",
-      "size": 1607,
-      "mode": "664",
-      "target": "/etc/skel/.local/share/icons/hicolor/symbolic/apps/org.telegram.desktop-mute-symbolic.svg"
-    },
     "skel/.local/share/icons/hicolor/16x16/apps/softwarecenter-debian.png": {
       "sha256": "a5acf3d17b8e466ff0ad04a178834e57d1de8a03a0f594eef77c1452814ef391",
       "size": 594,
@@ -163624,12 +163630,6 @@
       "size": 609,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/flowork-connector.desktop"
-    },
-    "skel/.local/share/applications/com.microsoft.VSCode.desktop": {
-      "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
-      "size": 89,
-      "mode": "664",
-      "target": "/etc/skel/.local/share/applications/com.microsoft.VSCode.desktop"
     },
     "skel/.local/share/applications/cinnamon-display-panel.desktop": {
       "sha256": "0af21bbefacaea8ba1bbe66b639926a38648eab6c6699c7800e3b9b4b5fd8ad7",
@@ -163780,6 +163780,12 @@
       "size": 89,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/CutVii.desktop"
+    },
+    "skel/.local/share/applications/flowork-rec.desktop": {
+      "sha256": "46c588b7fe1b4316b4ac07670607a6c86cf3b6108ffb304f5d08081ed039ceeb",
+      "size": 469,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/flowork-rec.desktop"
     },
     "skel/.local/share/applications/flowork-rollback.desktop": {
       "sha256": "c34a6d08fef8fbde27f512f5af5fa33d3613937fbebe2649732be2eb573ea149",
@@ -163937,6 +163943,12 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/cinnamon-settings-backgrounds.desktop"
     },
+    "skel/.local/share/applications/floworkos.desktop": {
+      "sha256": "3bcf87dabb7d0e2624e63c68a81b91fffd58429a5098033d57271231527f494c",
+      "size": 390,
+      "mode": "755",
+      "target": "/etc/skel/.local/share/applications/floworkos.desktop"
+    },
     "skel/.local/share/applications/cinnamon-wayland.desktop": {
       "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
       "size": 89,
@@ -163954,12 +163966,6 @@
       "size": 436,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/flowork-profile.desktop"
-    },
-    "skel/.local/share/applications/flowcode.desktop": {
-      "sha256": "26bb7c27a47658b822642f16b55a6b9fd442927d933c4759cc56a59dd28fd557",
-      "size": 515,
-      "mode": "644",
-      "target": "/etc/skel/.local/share/applications/flowcode.desktop"
     },
     "skel/.local/share/applications/mrflow-cli.desktop": {
       "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
@@ -164723,6 +164729,12 @@
       "mode": "775",
       "target": "/etc/skel/Desktop/flowork-installer.desktop"
     },
+    "skel/Desktop/flowork-voice-toggle.desktop": {
+      "sha256": "af253e71ed4b7b8985b8e26b9d79cf65998ca78d308c257ddf841bdbf83463d3",
+      "size": 271,
+      "mode": "775",
+      "target": "/etc/skel/Desktop/flowork-voice-toggle.desktop"
+    },
     "system/environment": {
       "sha256": "3d88795b8d42b87bbbf91f8d30dae43b6db9ecd4b1eb93a883062352c902ff5d",
       "size": 106,
@@ -165126,9 +165138,9 @@
       "target": "/etc/calamares/modules/grubcfg.conf"
     },
     "system/systemd-user/flowork-motion-ambient.service": {
-      "sha256": "b6e82a96098847c0590f8841bd91c9fda858b7d15ad39493829f24aff7e12128",
-      "size": 370,
-      "mode": "644",
+      "sha256": "b070829a4a32bce69cdc69e569a11654ed24c7ccbe8944bf3ee148ec62f83da8",
+      "size": 382,
+      "mode": "100644",
       "target": "/etc/systemd/user/flowork-motion-ambient.service"
     },
     "system/systemd-user/flowork-android-subsystem.service": {
@@ -165546,14 +165558,14 @@
       "target": "/opt/floworkos/iso-builder/package-assets.sh"
     },
     "iso-builder/build-live-iso.sh": {
-      "sha256": "00f86588fd0e9b17e42d51bd91c954d367710fba10262bae71b19a904cae1f75",
-      "size": 84662,
+      "sha256": "9a7b48c1046a38b8deae0f316a7064e21bf2fea76307c6d38fa547d72240d0a3",
+      "size": 92084,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/build-live-iso.sh"
     },
     "iso-builder/release-iso.sh": {
-      "sha256": "171d9ce82105c3885525aec269cdeb66ad43ac1896ee8f483f45a5589f4faac8",
-      "size": 19815,
+      "sha256": "d838c48638b7d5a47e218dc84001a90e8586ae7582697704d420fa1d362c9745",
+      "size": 19662,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/release-iso.sh"
     },
@@ -165916,6 +165928,90 @@
       "size": 2411806,
       "mode": "664",
       "target": "/opt/floworkos/iso-builder/boot-skeleton/EFI/BOOT/fonts/unicode.pf2"
+    },
+    "core/bin/flowork-desktop-hub": {
+      "sha256": "9674abb84f4abf3a533aa7963d201acb2e53cdd1b15d4c82e41ee66410bb9c97",
+      "size": 739776,
+      "mode": "100755",
+      "target": "/opt/floworkos/bin/flowork-desktop-hub"
+    },
+    "core/engine/flowork-desktop-hub/Cargo.lock": {
+      "sha256": "8d56e1ea4f69b74ea80451239ef0d632758bc51d345ffa8178cc084bf3d02a4b",
+      "size": 2876,
+      "mode": "100644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/Cargo.lock"
+    },
+    "core/engine/flowork-desktop-hub/Cargo.toml": {
+      "sha256": "23948a818f6db761d10388638811cd36c8e7ea17e99250e305d09c19ec7e6ddf",
+      "size": 374,
+      "mode": "100644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/Cargo.toml"
+    },
+    "core/engine/flowork-desktop-hub/src/ffi.rs": {
+      "sha256": "cf1edfa64db3e0ab866eb4bf1287727672cb53a7d236f5d5aa898dad40c9e41b",
+      "size": 9298,
+      "mode": "100644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/ffi.rs"
+    },
+    "core/engine/flowork-desktop-hub/src/main.rs": {
+      "sha256": "eb19c3e5f49b36c9fc86ea67c39931fc4bd746efaa9f113cd1f7a05e8028d165",
+      "size": 4843,
+      "mode": "100644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/main.rs"
+    },
+    "core/engine/flowork-desktop-hub/src/orbital_hud.rs": {
+      "sha256": "45699cdebf93eb4941caddaa8e8672cb15a00a0fc14369fcb2dd4e717344cedc",
+      "size": 6611,
+      "mode": "100644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/orbital_hud.rs"
+    },
+    "core/engine/flowork-desktop-hub/src/reactor.rs": {
+      "sha256": "fdc12fd471d858d193d1fca68aadc9836df988524bf97a73f4d60ced0edc0061",
+      "size": 10473,
+      "mode": "100644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/reactor.rs"
+    },
+    "core/engine/flowork-desktop-hub/src/scene.rs": {
+      "sha256": "f5c8f0c5b9f838e469a1bc3cc767a0c1df42dfcde12cb06822f78ab4d954e75b",
+      "size": 46652,
+      "mode": "100644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/scene.rs"
+    },
+    "core/engine/flowork-desktop-hub/src/spectrum.rs": {
+      "sha256": "58cd701ebd9298c7a1b75b655f54f6000b1bf98f49166645cf0c1cf60839a1f3",
+      "size": 3713,
+      "mode": "100644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/spectrum.rs"
+    },
+    "core/engine/flowork-desktop-hub/src/state.rs": {
+      "sha256": "4969515a716297a169e248b1fb8d63345f34b567a3d5028eae93dae7852c25ff",
+      "size": 10591,
+      "mode": "100644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/state.rs"
+    },
+    "core/engine/flowork-desktop-hub/src/telemetry.rs": {
+      "sha256": "04b5fbd2222a74f741a270ff905b9e3a48db2c5b9117852c29685ec1b758aab0",
+      "size": 32103,
+      "mode": "100644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/telemetry.rs"
+    },
+    "core/engine/flowork-desktop-hub/src/terminal_streams.rs": {
+      "sha256": "3901c6325b519603826d81ec4a5e2d1babc58e5e3803c8b087d6c85efd1f5d2f",
+      "size": 5448,
+      "mode": "100644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/terminal_streams.rs"
+    },
+    "core/lib/test_flowork_agent_activity.py": {
+      "sha256": "c1065a4dfc15e63fadeae4332aba67b516486c909956689bbc19293643460123",
+      "size": 4321,
+      "mode": "100644",
+      "target": "/opt/floworkos/lib/test_flowork_agent_activity.py"
+    },
+    "core/system/system_promp/promps/triggers/pure_rust_desktop_hub.md": {
+      "sha256": "d3df9b029e4fbb6b470d1ec207d73ef6754bab6a137a6c94e46f3969954d8bdf",
+      "size": 1461,
+      "mode": "100644",
+      "target": "/opt/floworkos/system/system_promp/promps/triggers/pure_rust_desktop_hub.md"
     }
   },
   "symlinks": {
@@ -166719,10 +166815,6 @@
       "link_target": "../flowork-bottom-spectrum.service",
       "target": "/etc/skel/.config/systemd/user/default.target.wants/flowork-bottom-spectrum.service"
     },
-    "skel/.config/systemd/user/default.target.wants/flowork-voice-widget.service": {
-      "link_target": "../flowork-voice-widget.service",
-      "target": "/etc/skel/.config/systemd/user/default.target.wants/flowork-voice-widget.service"
-    },
     "skel/.config/systemd/user/default.target.wants/flowork-sentinel.service": {
       "link_target": "../flowork-sentinel.service",
       "target": "/etc/skel/.config/systemd/user/default.target.wants/flowork-sentinel.service"
@@ -166738,6 +166830,10 @@
     "skel/.config/systemd/user/default.target.wants/flowork-wallpaper-sync.service": {
       "link_target": "../flowork-wallpaper-sync.service",
       "target": "/etc/skel/.config/systemd/user/default.target.wants/flowork-wallpaper-sync.service"
+    },
+    "skel/.config/systemd/user/default.target.wants/9router.service": {
+      "link_target": "../9router.service",
+      "target": "/etc/skel/.config/systemd/user/default.target.wants/9router.service"
     },
     "skel/.config/systemd/user/default.target.wants/flowork-sysd.service": {
       "link_target": "../flowork-sysd.service",
@@ -166775,10 +166871,6 @@
       "link_target": "../flowork-click-fx.service",
       "target": "/etc/skel/.config/systemd/user/default.target.wants/flowork-click-fx.service"
     },
-    "skel/.config/systemd/user/default.target.wants/flowork-voice-listener.service": {
-      "link_target": "/etc/skel/.config/systemd/user/flowork-voice-listener.service",
-      "target": "/etc/skel/.config/systemd/user/default.target.wants/flowork-voice-listener.service"
-    },
     "skel/.config/systemd/user/default.target.wants/flowork-menu-autoclose.service": {
       "link_target": "../flowork-menu-autoclose.service",
       "target": "/etc/skel/.config/systemd/user/default.target.wants/flowork-menu-autoclose.service"
@@ -166814,14 +166906,6 @@
     "skel/.local/bin/flowork-profile": {
       "link_target": "/opt/floworkos/bin/flowork-profile",
       "target": "/etc/skel/.local/bin/flowork-profile"
-    },
-    "skel/.local/share/applications/code.desktop": {
-      "link_target": "flowcode.desktop",
-      "target": "/etc/skel/.local/share/applications/code.desktop"
-    },
-    "skel/Desktop/code.desktop": {
-      "link_target": "flowcode.desktop",
-      "target": "/etc/skel/Desktop/code.desktop"
     },
     "system/bin/zstd": {
       "link_target": "/opt/floworkos/bin/zstd",

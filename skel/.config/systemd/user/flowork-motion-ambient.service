@@ -7,9 +7,10 @@ PartOf=graphical-session.target
 Type=simple
 Environment=DISPLAY=:0
 Environment=XDG_CURRENT_DESKTOP=Flowork
-ExecStart=/opt/floworkos/theme/flowork-motion-ambient
+ExecStart=/opt/floworkos/bin/flowork-desktop-hub
 Restart=always
 RestartSec=3
+KillMode=process
 
 [Install]
 WantedBy=graphical-session.target default.target
