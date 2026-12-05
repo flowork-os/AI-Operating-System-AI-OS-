@@ -1,8 +1,9 @@
 use crate::ffi::*;
-use crate::state::{AgentActivity, NeuralState};
-use crate::telemetry::{ProcessMetric, SystemMetrics};
+use crate::state::{AgentActivity, NeuralState, NEURAL_STATE_MAX_AGE_SECONDS};
+use crate::telemetry::{CryptoQuote, ProcessMetric, SystemMetrics};
 use std::f64::consts::PI;
 use std::ffi::{c_void, CString};
+use std::time::SystemTime;
 
 const OVERVIEW_WIDTH: f64 = 560.0;
 const OVERVIEW_HEIGHT: f64 = 300.0;
@@ -274,7 +275,7 @@ impl SceneLayout {
             fit_panel(LEFT_PANEL_CORNERS[2], 0.70),
         ];
         let right = [
-            fit_panel(RIGHT_PANEL_CORNERS[0], 0.70),
+            fit_panel(RIGHT_PANEL_CORNERS[0], 0.82),
             fit_panel(RIGHT_PANEL_CORNERS[1], 0.84),
             fit_panel(RIGHT_PANEL_CORNERS[2], 0.70),
         ];
@@ -496,16 +497,20 @@ pub unsafe fn render_scene(
             );
         }
 
-        if i == 1 {
-            draw_system_overview(cr, layout.right[i], &readouts, layout.right_depths[i], t);
-        } else {
-            draw_placeholder_panel(
+        if i == 0 {
+            draw_crypto_market(
                 cr,
                 layout.right[i],
+                &metrics.crypto_quotes,
+                metrics.crypto_updated_at,
+                metrics.crypto_error.as_deref(),
                 layout.right_depths[i],
                 t,
-                (i + 3) as f64 * 0.17,
             );
+        } else if i == 1 {
+            draw_system_overview(cr, layout.right[i], &readouts, layout.right_depths[i], t);
+        } else {
+            draw_telemetry_flow(cr, layout.right[i], activity, layout.right_depths[i], t);
         }
     }
 }
@@ -587,6 +592,474 @@ unsafe fn draw_placeholder_panel(
     phase: f64,
 ) {
     draw_panel_backdrop(cr, panel, 9.0, depth, t, phase);
+}
+
+unsafe fn draw_crypto_market(
+    cr: *mut c_void,
+    panel: PanelGeometry,
+    quotes: &[CryptoQuote],
+    updated_at: Option<SystemTime>,
+    error: Option<&str>,
+    depth: f64,
+    t: f64,
+) {
+    let rect = panel.content_rect();
+    let font_scale = (rect.width / 320.0)
+        .min(rect.height / 250.0)
+        .clamp(0.65, 1.10);
+    let inset = rect.width * 0.055;
+    let radius = 9.0;
+    let font = CString::new("sans-serif").unwrap();
+    let mono_font = CString::new("monospace").unwrap();
+    let heading = CString::new("TOP 10 CRYPTO").unwrap();
+    let eyebrow = CString::new(crypto_feed_status(quotes, updated_at, error)).unwrap();
+    let header_color = (0.18, 0.82, 0.96);
+
+    draw_panel_backdrop(cr, panel, radius, depth, t, 0.20);
+
+    cairo_save(cr);
+    rounded_quad(cr, panel.corners, radius);
+    cairo_clip(cr);
+    cairo_transform(cr, &panel.content_transform_at(0.08));
+    cairo_select_font_face(
+        cr,
+        font.as_ptr(),
+        CAIRO_FONT_SLANT_NORMAL,
+        CAIRO_FONT_WEIGHT_BOLD,
+    );
+    cairo_set_font_size(cr, 15.5 * font_scale);
+    cairo_set_source_rgba(cr, 0.88, 0.96, 1.0, 0.96 * depth);
+    cairo_move_to(
+        cr,
+        rect.x + inset + 8.0 * font_scale,
+        rect.y + 26.0 * font_scale,
+    );
+    cairo_show_text(cr, heading.as_ptr());
+
+    cairo_set_font_size(cr, 8.0 * font_scale);
+    cairo_set_source_rgba(
+        cr,
+        header_color.0,
+        header_color.1,
+        header_color.2,
+        0.98 * depth,
+    );
+    cairo_move_to(cr, rect.x + inset, rect.y + 47.0 * font_scale);
+    cairo_show_text(cr, eyebrow.as_ptr());
+    cairo_set_line_width(cr, 1.0);
+    cairo_set_source_rgba(
+        cr,
+        header_color.0,
+        header_color.1,
+        header_color.2,
+        0.42 * depth,
+    );
+    cairo_move_to(cr, rect.x + inset, rect.y + 57.0 * font_scale);
+    cairo_line_to(cr, rect.x + rect.width - inset, rect.y + 57.0 * font_scale);
+    cairo_stroke(cr);
+    cairo_restore(cr);
+
+    let grid_x = rect.x + inset;
+    let grid_y = rect.y + 60.0 * font_scale;
+    let grid_width = rect.width - 2.0 * inset;
+    let grid_bottom = rect.y + rect.height - 8.0 * font_scale;
+    let row_height = (grid_bottom - grid_y) / 10.0;
+
+    if quotes.is_empty() {
+        let message = if error.is_some() {
+            "PRICE FEED UNAVAILABLE"
+        } else {
+            "FETCHING MARKET DATA"
+        };
+        let message = CString::new(message).unwrap();
+        let detail = CString::new(
+            error
+                .map(|value| bounded_activity_text(value, 42))
+                .unwrap_or_else(|| "Waiting for CoinPaprika".into()),
+        )
+        .unwrap();
+        cairo_save(cr);
+        rounded_quad(cr, panel.corners, radius);
+        cairo_clip(cr);
+        cairo_transform(cr, &panel.content_transform_at(0.52));
+        cairo_select_font_face(
+            cr,
+            font.as_ptr(),
+            CAIRO_FONT_SLANT_NORMAL,
+            CAIRO_FONT_WEIGHT_BOLD,
+        );
+        cairo_set_font_size(cr, 9.0 * font_scale);
+        cairo_set_source_rgba(cr, 0.86, 0.95, 1.0, 0.94 * depth);
+        cairo_move_to(cr, grid_x + 8.0 * font_scale, grid_y + 9.0 * font_scale);
+        cairo_show_text(cr, message.as_ptr());
+        cairo_select_font_face(
+            cr,
+            font.as_ptr(),
+            CAIRO_FONT_SLANT_NORMAL,
+            CAIRO_FONT_WEIGHT_NORMAL,
+        );
+        cairo_set_font_size(cr, 7.0 * font_scale);
+        cairo_set_source_rgba(cr, 0.76, 0.88, 0.96, 0.88 * depth);
+        cairo_move_to(cr, grid_x + 8.0 * font_scale, grid_y + 25.0 * font_scale);
+        cairo_show_text(cr, detail.as_ptr());
+        cairo_restore(cr);
+        return;
+    }
+
+    for (index, quote) in quotes.iter().take(10).enumerate() {
+        let row_y = grid_y + index as f64 * row_height;
+        let row_center = (row_y + row_height * 0.5) / rect.height;
+        let line = CString::new(format!(
+            "{:02} {:<5} {:>8} {:>10} {:>13}",
+            quote.rank,
+            bounded_activity_text(&quote.symbol.to_uppercase(), 5),
+            format_24h_change(quote.change_24h_percent),
+            format_usd_price(quote.price_usd),
+            format_idr_price(quote.price_idr)
+        ))
+        .unwrap();
+
+        cairo_save(cr);
+        rounded_quad(cr, panel.corners, radius);
+        cairo_clip(cr);
+        cairo_transform(cr, &panel.content_transform_at(row_center));
+        cairo_rectangle(
+            cr,
+            grid_x,
+            row_y + 1.0 * font_scale,
+            grid_width,
+            row_height - 2.0 * font_scale,
+        );
+        cairo_set_source_rgba(
+            cr,
+            header_color.0,
+            header_color.1,
+            header_color.2,
+            0.045 * depth,
+        );
+        cairo_fill_preserve(cr);
+        cairo_set_line_width(cr, 0.9 * font_scale);
+        cairo_set_source_rgba(
+            cr,
+            header_color.0,
+            header_color.1,
+            header_color.2,
+            0.18 * depth,
+        );
+        cairo_stroke(cr);
+        cairo_select_font_face(
+            cr,
+            mono_font.as_ptr(),
+            CAIRO_FONT_SLANT_NORMAL,
+            CAIRO_FONT_WEIGHT_BOLD,
+        );
+        cairo_set_font_size(cr, 9.2 * font_scale);
+        cairo_set_source_rgba(cr, 0.90, 0.97, 1.0, 0.96 * depth);
+        cairo_move_to(cr, grid_x + 5.0 * font_scale, row_y + row_height * 0.75);
+        cairo_show_text(cr, line.as_ptr());
+        cairo_restore(cr);
+    }
+}
+
+fn crypto_feed_status(
+    quotes: &[CryptoQuote],
+    updated_at: Option<SystemTime>,
+    error: Option<&str>,
+) -> String {
+    if let Some(error) = error {
+        let error = bounded_activity_text(error, 24);
+        return if quotes.is_empty() {
+            format!("FEED ERROR · {error}")
+        } else {
+            format!("STALE · {error}")
+        };
+    }
+    if quotes.len() != 10 {
+        return "FETCHING · 24H CHANGE · NON-STABLE".into();
+    }
+    let Some(updated_at) = updated_at else {
+        return "FETCHING · 24H CHANGE · NON-STABLE".into();
+    };
+    let age = SystemTime::now()
+        .duration_since(updated_at)
+        .unwrap_or_default()
+        .as_secs();
+    format!("UPDATED {age}S · 24H CHANGE · NON-STABLE")
+}
+
+fn format_24h_change(change: Option<f64>) -> String {
+    let value = change
+        .filter(|value| value.is_finite())
+        .map(|value| format!("{value:+.2}%"))
+        .unwrap_or_else(|| "N/A".into());
+    format!("{value:>8}")
+}
+
+unsafe fn draw_telemetry_flow(
+    cr: *mut c_void,
+    panel: PanelGeometry,
+    neural: &NeuralState,
+    depth: f64,
+    t: f64,
+) {
+    let rect = panel.content_rect();
+    let font_scale = (rect.width / OVERVIEW_WIDTH)
+        .min(rect.height / OVERVIEW_HEIGHT)
+        .clamp(0.65, 1.0);
+    let inset = rect.width * 0.055;
+    let radius = 9.0;
+    let font = CString::new("sans-serif").unwrap();
+    let heading = CString::new("TELEMETRY TRANSFER").unwrap();
+    let eyebrow = CString::new(format!(
+        "AGENT > LOCAL SHM > HUD · {}",
+        telemetry_receipt_status(neural)
+    ))
+    .unwrap();
+    let header_color = rgb_spectrum(t, 0.72);
+
+    draw_panel_backdrop(cr, panel, radius, depth, t, 0.38);
+
+    cairo_save(cr);
+    rounded_quad(cr, panel.corners, radius);
+    cairo_clip(cr);
+    cairo_transform(cr, &panel.content_transform_at(0.08));
+    cairo_select_font_face(
+        cr,
+        font.as_ptr(),
+        CAIRO_FONT_SLANT_NORMAL,
+        CAIRO_FONT_WEIGHT_BOLD,
+    );
+    cairo_set_font_size(cr, 14.0 * font_scale);
+    cairo_set_source_rgba(cr, 0.84, 0.96, 1.0, 0.94 * depth);
+    cairo_move_to(
+        cr,
+        rect.x + inset + 12.0 * font_scale,
+        rect.y + 27.0 * font_scale,
+    );
+    cairo_show_text(cr, heading.as_ptr());
+
+    cairo_set_font_size(cr, 8.0 * font_scale);
+    cairo_set_source_rgba(
+        cr,
+        header_color.0,
+        header_color.1,
+        header_color.2,
+        0.96 * depth,
+    );
+    cairo_move_to(cr, rect.x + inset, rect.y + 48.0 * font_scale);
+    cairo_show_text(cr, eyebrow.as_ptr());
+    cairo_set_line_width(cr, 1.0);
+    cairo_set_source_rgba(
+        cr,
+        header_color.0,
+        header_color.1,
+        header_color.2,
+        0.42 * depth,
+    );
+    cairo_move_to(cr, rect.x + inset, rect.y + 60.0 * font_scale);
+    cairo_line_to(cr, rect.x + rect.width - inset, rect.y + 60.0 * font_scale);
+    cairo_stroke(cr);
+    cairo_restore(cr);
+
+    let lines = telemetry_flow_lines(neural);
+    let grid_x = rect.x + inset;
+    let grid_y = rect.y + 72.0 * font_scale;
+    let grid_width = rect.width - 2.0 * inset;
+    let grid_bottom = rect.y + rect.height - 12.0 * font_scale;
+    let row_height = (grid_bottom - grid_y) / lines.len() as f64;
+
+    for (index, line) in lines.iter().enumerate() {
+        let row_y = grid_y + index as f64 * row_height;
+        let row_center = (row_y + row_height * 0.5) / rect.height;
+        let line = CString::new(bounded_activity_text(line, 72)).unwrap_or_default();
+
+        cairo_save(cr);
+        rounded_quad(cr, panel.corners, radius);
+        cairo_clip(cr);
+        cairo_transform(cr, &panel.content_transform_at(row_center));
+        cairo_rectangle(
+            cr,
+            grid_x,
+            row_y + 2.0 * font_scale,
+            grid_width,
+            row_height - 4.0 * font_scale,
+        );
+        cairo_set_source_rgba(
+            cr,
+            header_color.0,
+            header_color.1,
+            header_color.2,
+            0.045 * depth,
+        );
+        cairo_fill_preserve(cr);
+        cairo_set_line_width(cr, 0.9 * font_scale);
+        cairo_set_source_rgba(
+            cr,
+            header_color.0,
+            header_color.1,
+            header_color.2,
+            0.20 * depth,
+        );
+        cairo_stroke(cr);
+
+        cairo_select_font_face(
+            cr,
+            font.as_ptr(),
+            CAIRO_FONT_SLANT_NORMAL,
+            CAIRO_FONT_WEIGHT_BOLD,
+        );
+        cairo_set_font_size(cr, 9.5 * font_scale);
+        cairo_set_source_rgba(cr, 0.90, 0.97, 1.0, 0.94 * depth);
+        cairo_move_to(cr, grid_x + 9.0 * font_scale, row_y + row_height * 0.63);
+        cairo_show_text(cr, line.as_ptr());
+        cairo_restore(cr);
+    }
+}
+
+fn telemetry_receipt_status(neural: &NeuralState) -> &'static str {
+    if neural.payload_bytes.is_none() {
+        return "WAITING";
+    }
+    match telemetry_age_seconds(neural.timestamp) {
+        Some(age) if age as f64 <= NEURAL_STATE_MAX_AGE_SECONDS => "RECEIVED",
+        _ => "STALE",
+    }
+}
+
+fn telemetry_age_seconds(timestamp: Option<f64>) -> Option<u64> {
+    let timestamp = timestamp.filter(|timestamp| timestamp.is_finite())?;
+    let now = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .ok()?
+        .as_secs_f64();
+    if timestamp > now + 5.0 {
+        return None;
+    }
+    Some((now - timestamp).max(0.0) as u64)
+}
+
+fn telemetry_flow_lines(neural: &NeuralState) -> [String; 4] {
+    let state = neural
+        .state
+        .as_deref()
+        .map(str::to_uppercase)
+        .unwrap_or_else(|| "UNKNOWN".into());
+    let tool = neural
+        .tool_name
+        .as_deref()
+        .filter(|tool| !tool.is_empty())
+        .or_else(|| {
+            neural
+                .agent_activity
+                .as_ref()
+                .and_then(|activity| activity.tool_name.as_deref())
+        })
+        .unwrap_or("NONE");
+    let status = neural
+        .status
+        .as_deref()
+        .filter(|status| !status.is_empty())
+        .or_else(|| {
+            neural
+                .agent_activity
+                .as_ref()
+                .and_then(|activity| activity.status.as_deref())
+        })
+        .unwrap_or("N/A");
+    let bytes = neural
+        .payload_bytes
+        .map(|bytes| format!("{bytes} B"))
+        .unwrap_or_else(|| "N/A".into());
+    let age = telemetry_age_seconds(neural.timestamp)
+        .map(|age| format!("{age}S"))
+        .unwrap_or_else(|| "N/A".into());
+    let duration = neural
+        .duration_ms
+        .map(|duration| format!("{duration} MS"))
+        .unwrap_or_else(|| "N/A".into());
+    let exit_code = neural
+        .exit_code
+        .map(|code| code.to_string())
+        .unwrap_or_else(|| "N/A".into());
+    let fields = telemetry_field_labels(neural);
+
+    [
+        format!(
+            "EVENT: {} · TOOL: {}",
+            bounded_activity_text(&state, 16),
+            bounded_activity_text(tool, 24)
+        ),
+        format!(
+            "STATUS: {} · EXIT: {} · DURATION: {}",
+            bounded_activity_text(status, 12),
+            exit_code,
+            duration
+        ),
+        format!("PAYLOAD: {bytes} · AGE: {age}"),
+        format!("FIELDS: {fields} · REDACTED"),
+    ]
+}
+
+fn telemetry_field_labels(neural: &NeuralState) -> String {
+    let mut fields = Vec::new();
+    if neural.state.is_some() {
+        fields.push("event");
+    }
+    if neural.tool_name.is_some() {
+        fields.push("tool");
+    }
+    if neural.status.is_some() {
+        fields.push("status");
+    }
+    if neural.timestamp.is_some() || neural.duration_ms.is_some() {
+        fields.push("timing");
+    }
+    if neural.args.is_some() || neural.command.is_some() || neural.reason.is_some() {
+        fields.push("context");
+    }
+    if neural.logs.is_some() {
+        fields.push("logs");
+    }
+    if neural.exit_code.is_some() {
+        fields.push("result");
+    }
+    if neural.agent_activity.is_some() {
+        fields.push("activity");
+    }
+    if fields.is_empty() {
+        "none".into()
+    } else {
+        fields.join("/")
+    }
+}
+
+fn format_usd_price(price: f64) -> String {
+    if price >= 1.0 {
+        let cents = (price * 100.0).round() as u64;
+        format!("${}.{:02}", grouped_integer(cents / 100, ','), cents % 100)
+    } else if price >= 0.01 {
+        format!("${price:.4}")
+    } else if price >= 0.0001 {
+        format!("${price:.6}")
+    } else {
+        format!("${price:.8}")
+    }
+}
+
+fn format_idr_price(price: f64) -> String {
+    format!("Rp{}", grouped_integer(price.round() as u64, '.'))
+}
+
+fn grouped_integer(value: u64, separator: char) -> String {
+    let digits = value.to_string();
+    let mut formatted = String::with_capacity(digits.len() + digits.len() / 3);
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index) % 3 == 0 {
+            formatted.push(separator);
+        }
+        formatted.push(digit);
+    }
+    formatted
 }
 
 unsafe fn draw_agent_activity(
@@ -1256,10 +1729,85 @@ fn connector_endpoints(panel_anchor: (f64, f64), layout: SceneLayout) -> ((f64, 
 #[cfg(test)]
 mod tests {
     use super::{
-        activity_eyebrow, connector_endpoints, rgb_spectrum, SceneLayout, OVERVIEW_HEIGHT,
-        OVERVIEW_WIDTH,
+        activity_eyebrow, connector_endpoints, crypto_feed_status, format_24h_change,
+        format_idr_price, format_usd_price, rgb_spectrum, telemetry_flow_lines,
+        telemetry_receipt_status, SceneLayout, OVERVIEW_HEIGHT, OVERVIEW_WIDTH,
     };
-    use crate::state::AgentActivity;
+    use crate::state::{AgentActivity, NeuralState};
+    use crate::telemetry::CryptoQuote;
+
+    #[test]
+    fn formats_crypto_prices_for_usd_and_idr() {
+        assert_eq!(format_usd_price(44_687.8805), "$44,687.88");
+        assert_eq!(format_usd_price(0.35), "$0.3500");
+        assert_eq!(format_usd_price(0.00000123), "$0.00000123");
+        assert_eq!(format_idr_price(821_619_424.7), "Rp821.619.425");
+        assert_eq!(format_24h_change(Some(1.25)), "  +1.25%");
+        assert_eq!(format_24h_change(Some(-0.5)), "  -0.50%");
+        assert_eq!(format_24h_change(None), "     N/A");
+    }
+
+    #[test]
+    fn crypto_panel_marks_stale_data_after_a_feed_error() {
+        let quotes = vec![CryptoQuote {
+            rank: 1,
+            symbol: "BTC".into(),
+            name: "Bitcoin".into(),
+            price_usd: 44_687.88,
+            price_idr: 821_619_425.0,
+            change_24h_percent: None,
+        }];
+        assert_eq!(
+            crypto_feed_status(&quotes, None, Some("HTTP 429")),
+            "STALE · HTTP 429"
+        );
+        assert_eq!(
+            crypto_feed_status(&[], None, Some("HTTP 429")),
+            "FEED ERROR · HTTP 429"
+        );
+    }
+
+    #[test]
+    fn telemetry_panel_reports_local_delivery_without_exposing_payload_values() {
+        let timestamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs_f64();
+        let neural = NeuralState {
+            state: Some("tool_use".into()),
+            tool_name: Some("read_file".into()),
+            status: Some("running".into()),
+            timestamp: Some(timestamp),
+            command: Some("/private/source.rs".into()),
+            args: Some(serde_json::json!({"secret": "private value"})),
+            logs: Some(vec!["private log output".into()]),
+            duration_ms: Some(42),
+            exit_code: Some(0),
+            payload_bytes: Some(256),
+            ..NeuralState::default()
+        };
+        let lines = telemetry_flow_lines(&neural);
+
+        assert_eq!(telemetry_receipt_status(&neural), "RECEIVED");
+        assert!(lines[0].contains("TOOL: read_file"));
+        assert!(lines[2].contains("256 B"));
+        assert!(lines[3].contains("context/logs"));
+        assert!(lines[3].ends_with("REDACTED"));
+        assert!(!lines.iter().any(|line| {
+            line.contains("/private/source.rs")
+                || line.contains("private value")
+                || line.contains("private log output")
+        }));
+        assert_eq!(telemetry_receipt_status(&NeuralState::default()), "WAITING");
+        assert_eq!(
+            telemetry_receipt_status(&NeuralState {
+                timestamp: Some(1.0),
+                payload_bytes: Some(256),
+                ..NeuralState::default()
+            }),
+            "STALE"
+        );
+    }
 
     #[test]
     fn activity_panel_labels_idle_and_last_tool_status() {

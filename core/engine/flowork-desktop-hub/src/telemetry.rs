@@ -1,14 +1,20 @@
+use serde::Deserialize;
 use std::collections::HashMap;
 use std::env;
 use std::fs;
+use std::io::Read;
 use std::path::Path;
 use std::process::Command;
-use std::sync::mpsc::{self, Receiver};
+use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 const HISTORY_LEN: usize = 8;
 const TOP_PROCESS_COUNT: usize = 5;
+const CRYPTO_REFRESH_INTERVAL: Duration = Duration::from_secs(60);
+const MAX_CRYPTO_RESPONSE_BYTES: u64 = 256 * 1024;
+const COINPAPRIKA_TICKERS_URL: &str =
+    "https://api.coinpaprika.com/v1/tickers?quotes=USD,IDR&limit=50";
 
 #[derive(Clone, Debug, Default)]
 pub struct SystemMetrics {
@@ -39,6 +45,9 @@ pub struct SystemMetrics {
     pub battery_percent: Option<f64>,
     pub history: [[f64; HISTORY_LEN]; 6],
     pub processes: Vec<ProcessMetric>,
+    pub crypto_quotes: Vec<CryptoQuote>,
+    pub crypto_updated_at: Option<SystemTime>,
+    pub crypto_error: Option<String>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -47,6 +56,38 @@ pub struct ProcessMetric {
     pub name: String,
     pub cpu_percent: Option<f64>,
     pub memory_bytes: Option<u64>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CryptoQuote {
+    pub rank: u32,
+    pub symbol: String,
+    pub name: String,
+    pub price_usd: f64,
+    pub price_idr: f64,
+    pub change_24h_percent: Option<f64>,
+}
+
+#[derive(Deserialize)]
+struct CoinPaprikaTicker {
+    rank: u32,
+    symbol: String,
+    name: String,
+    quotes: CoinPaprikaQuotes,
+}
+
+#[derive(Deserialize)]
+struct CoinPaprikaQuotes {
+    #[serde(rename = "USD")]
+    usd: CoinPaprikaPrice,
+    #[serde(rename = "IDR")]
+    idr: CoinPaprikaPrice,
+}
+
+#[derive(Deserialize)]
+struct CoinPaprikaPrice {
+    price: f64,
+    percent_change_24h: Option<f64>,
 }
 
 #[derive(Clone, Copy)]
@@ -74,10 +115,15 @@ struct Sampler {
     nvidia_smi_available: bool,
     cpu_threads: usize,
     previous_process_ticks: HashMap<u32, u64>,
+    crypto_receiver: Receiver<Result<Vec<CryptoQuote>, String>>,
+    crypto_quotes: Vec<CryptoQuote>,
+    crypto_updated_at: Option<SystemTime>,
+    crypto_error: Option<String>,
+    crypto_disconnected: bool,
 }
 
 impl Sampler {
-    fn new() -> Self {
+    fn new(crypto_receiver: Receiver<Result<Vec<CryptoQuote>, String>>) -> Self {
         Self {
             last_sample: None,
             previous_cpu: None,
@@ -88,6 +134,11 @@ impl Sampler {
             nvidia_smi_available: program_in_path("nvidia-smi"),
             cpu_threads: thread::available_parallelism().map_or(1, usize::from),
             previous_process_ticks: HashMap::new(),
+            crypto_receiver,
+            crypto_quotes: Vec::new(),
+            crypto_updated_at: None,
+            crypto_error: None,
+            crypto_disconnected: false,
         }
     }
 
@@ -98,6 +149,26 @@ impl Sampler {
             .replace(now)
             .map(|previous| now.duration_since(previous).as_secs_f64())
             .unwrap_or_default();
+
+        loop {
+            match self.crypto_receiver.try_recv() {
+                Ok(Ok(quotes)) => {
+                    self.crypto_quotes = quotes;
+                    self.crypto_updated_at = Some(SystemTime::now());
+                    self.crypto_error = None;
+                }
+                Ok(Err(error)) => self.crypto_error = Some(error),
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => {
+                    if !self.crypto_disconnected {
+                        self.crypto_error = Some("Price feed worker disconnected".into());
+                        eprintln!("Crypto price feed worker disconnected.");
+                        self.crypto_disconnected = true;
+                    }
+                    break;
+                }
+            }
+        }
 
         let cpu_times = read_cpu_times();
         let total_cpu_delta = self
@@ -199,6 +270,9 @@ impl Sampler {
             battery_percent: read_battery_percent(),
             history: self.history,
             processes,
+            crypto_quotes: self.crypto_quotes.clone(),
+            crypto_updated_at: self.crypto_updated_at,
+            crypto_error: self.crypto_error.clone(),
         }
     }
 
@@ -230,11 +304,12 @@ impl Sampler {
 }
 
 pub fn start_sampler() -> Receiver<SystemMetrics> {
+    let crypto_receiver = start_crypto_fetcher();
     let (sender, receiver) = mpsc::channel();
     thread::Builder::new()
         .name("flowork-system-telemetry".into())
         .spawn(move || {
-            let mut sampler = Sampler::new();
+            let mut sampler = Sampler::new(crypto_receiver);
             loop {
                 if sender.send(sampler.sample()).is_err() {
                     break;
@@ -246,6 +321,20 @@ pub fn start_sampler() -> Receiver<SystemMetrics> {
     receiver
 }
 
+fn start_crypto_fetcher() -> Receiver<Result<Vec<CryptoQuote>, String>> {
+    let (sender, receiver) = mpsc::channel();
+    thread::Builder::new()
+        .name("flowork-crypto-prices".into())
+        .spawn(move || loop {
+            if sender.send(fetch_crypto_quotes()).is_err() {
+                break;
+            }
+            thread::sleep(CRYPTO_REFRESH_INTERVAL);
+        })
+        .expect("Failed to start the Flowork crypto price feed");
+    receiver
+}
+
 fn program_in_path(program: &str) -> bool {
     env::var_os("PATH")
         .as_deref()
@@ -253,6 +342,103 @@ fn program_in_path(program: &str) -> bool {
         .into_iter()
         .flatten()
         .any(|directory| directory.join(program).is_file())
+}
+
+fn fetch_crypto_quotes() -> Result<Vec<CryptoQuote>, String> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(8))
+        .user_agent("FloworkDesktopHub/0.1.0")
+        .build();
+    let response = agent
+        .get(COINPAPRIKA_TICKERS_URL)
+        .call()
+        .map_err(|error| format!("CoinPaprika request failed: {error}"))?;
+
+    let mut body = String::new();
+    response
+        .into_reader()
+        .take(MAX_CRYPTO_RESPONSE_BYTES + 1)
+        .read_to_string(&mut body)
+        .map_err(|error| format!("CoinPaprika response read failed: {error}"))?;
+    if body.len() as u64 > MAX_CRYPTO_RESPONSE_BYTES {
+        return Err("CoinPaprika response exceeded the size limit".into());
+    }
+
+    parse_crypto_quotes(&body)
+}
+
+fn parse_crypto_quotes(body: &str) -> Result<Vec<CryptoQuote>, String> {
+    let mut tickers: Vec<CoinPaprikaTicker> = serde_json::from_str(body)
+        .map_err(|error| format!("CoinPaprika response was invalid: {error}"))?;
+    tickers.sort_by_key(|ticker| ticker.rank);
+    let mut quotes = Vec::with_capacity(10);
+    for ticker in tickers {
+        if is_stablecoin(&ticker.symbol, &ticker.name) {
+            continue;
+        }
+        let price_usd = ticker.quotes.usd.price;
+        let price_idr = ticker.quotes.idr.price;
+        let change_24h_percent = ticker.quotes.usd.percent_change_24h;
+        if !price_usd.is_finite() || price_usd <= 0.0 || !price_idr.is_finite() || price_idr <= 0.0
+        {
+            return Err(format!("Invalid price for {}", ticker.symbol));
+        }
+        if change_24h_percent.is_some_and(|change| !change.is_finite()) {
+            return Err(format!("Invalid 24-hour change for {}", ticker.symbol));
+        }
+        quotes.push(CryptoQuote {
+            rank: ticker.rank,
+            symbol: ticker.symbol,
+            name: ticker.name,
+            price_usd,
+            price_idr,
+            change_24h_percent,
+        });
+        if quotes.len() == 10 {
+            break;
+        }
+    }
+    if quotes.len() != 10 {
+        return Err(format!(
+            "Price feed returned {} non-stable assets; expected 10",
+            quotes.len()
+        ));
+    }
+    Ok(quotes)
+}
+
+fn is_stablecoin(symbol: &str, name: &str) -> bool {
+    let symbol = symbol.to_ascii_uppercase();
+    let name = name.to_ascii_lowercase();
+    symbol.contains("USD")
+        || name.contains("usd")
+        || name.contains("stablecoin")
+        || matches!(
+            symbol.as_str(),
+            "DAI"
+                | "FRAX"
+                | "MIM"
+                | "GHO"
+                | "UST"
+                | "USTC"
+                | "EURC"
+                | "EURS"
+                | "EURT"
+                | "EURI"
+                | "EUROC"
+                | "EURCV"
+                | "XSGD"
+                | "IDRT"
+                | "JPYC"
+                | "GYEN"
+                | "BRZ"
+                | "TRYB"
+                | "ZARP"
+                | "AUDD"
+                | "CADC"
+                | "GBPT"
+                | "VCHF"
+        )
 }
 
 fn read_cpu_times() -> Option<CpuTimes> {
@@ -858,10 +1044,70 @@ fn push_history(history: &mut [f64; HISTORY_LEN], value: f64) {
 #[cfg(test)]
 mod tests {
     use super::{
-        busy_percentage, cpu_usage, parse_cpu_times, parse_memory, parse_network_counters,
-        parse_nvidia_smi_output, parse_process_rss, parse_process_stat, prioritize_processes,
-        process_cpu_percentage, rate_pair, CpuTimes, ProcessMetric,
+        busy_percentage, cpu_usage, parse_cpu_times, parse_crypto_quotes, parse_memory,
+        parse_network_counters, parse_nvidia_smi_output, parse_process_rss, parse_process_stat,
+        prioritize_processes, process_cpu_percentage, rate_pair, CpuTimes, ProcessMetric,
     };
+
+    #[test]
+    fn filters_stablecoins_and_orders_by_market_cap_rank() {
+        let tickers = (1..=13)
+            .rev()
+            .map(|rank| {
+                let symbol = match rank {
+                    1 => "USDT".into(),
+                    3 => "USDC".into(),
+                    5 => "DAI".into(),
+                    _ => format!("C{rank}"),
+                };
+                serde_json::json!({
+                    "rank": rank,
+                    "symbol": symbol,
+                    "name": format!("Coin {rank}"),
+                    "quotes": {
+                        "USD": {
+                            "price": rank as f64 + 0.25,
+                            "percent_change_24h": rank as f64 - 6.0
+                        },
+                        "IDR": {"price": rank as f64 * 1000.0}
+                    }
+                })
+            })
+            .collect::<Vec<_>>();
+        let response = serde_json::to_string(&tickers).unwrap();
+        let quotes = parse_crypto_quotes(&response).unwrap();
+
+        assert_eq!(quotes.len(), 10);
+        assert_eq!(
+            quotes.iter().map(|quote| quote.rank).collect::<Vec<_>>(),
+            vec![2, 4, 6, 7, 8, 9, 10, 11, 12, 13]
+        );
+        assert_eq!(quotes[0].rank, 2);
+        assert_eq!(quotes[0].symbol, "C2");
+        assert_eq!(quotes[0].price_usd, 2.25);
+        assert_eq!(quotes[0].price_idr, 2000.0);
+        assert_eq!(quotes[0].change_24h_percent, Some(-4.0));
+        assert_eq!(quotes.last().map(|quote| quote.rank), Some(13));
+    }
+
+    #[test]
+    fn rejects_incomplete_and_invalid_crypto_quotes() {
+        assert!(parse_crypto_quotes("[]").is_err());
+        let tickers = (1..=10)
+            .map(|rank| {
+                serde_json::json!({
+                    "rank": rank,
+                    "symbol": format!("C{rank}"),
+                    "name": format!("Coin {rank}"),
+                    "quotes": {
+                        "USD": {"price": rank as f64},
+                        "IDR": {"price": if rank == 1 { 0.0 } else { rank as f64 * 1000.0 }}
+                    }
+                })
+            })
+            .collect::<Vec<_>>();
+        assert!(parse_crypto_quotes(&serde_json::to_string(&tickers).unwrap()).is_err());
+    }
 
     #[test]
     fn parses_process_stat_with_parentheses_in_the_name() {

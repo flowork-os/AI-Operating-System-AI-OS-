@@ -6,7 +6,7 @@ use std::fs;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const NEURAL_STATE_MAX_AGE_SECONDS: f64 = 120.0;
+pub const NEURAL_STATE_MAX_AGE_SECONDS: f64 = 120.0;
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct AgentActivity {
@@ -35,6 +35,8 @@ pub struct NeuralState {
     pub exit_code: Option<i32>,
     pub duration_ms: Option<u64>,
     pub agent_activity: Option<AgentActivity>,
+    #[serde(skip)]
+    pub payload_bytes: Option<usize>,
 }
 
 impl Default for NeuralState {
@@ -54,6 +56,7 @@ impl Default for NeuralState {
             exit_code: None,
             duration_ms: None,
             agent_activity: None,
+            payload_bytes: None,
         }
     }
 }
@@ -190,7 +193,8 @@ impl EngineState {
             .duration_since(UNIX_EPOCH)
             .map_or(f64::INFINITY, |duration| duration.as_secs_f64());
         if let Ok(data) = fs::read_to_string("/dev/shm/flowork-neural-state.json") {
-            if let Ok(state) = serde_json::from_str::<NeuralState>(&data) {
+            if let Ok(mut state) = serde_json::from_str::<NeuralState>(&data) {
+                state.payload_bytes = Some(data.len());
                 if neural_state_is_fresh(state.timestamp, now) {
                     if let Some(ref r) = state.reason {
                         if !r.is_empty() && r != &self.subtitle_text {
@@ -244,6 +248,8 @@ impl EngineState {
 fn expire_neural_state(state: NeuralState) -> NeuralState {
     NeuralState {
         agent_activity: state.agent_activity,
+        timestamp: state.timestamp,
+        payload_bytes: state.payload_bytes,
         ..NeuralState::default()
     }
 }
@@ -318,11 +324,15 @@ mod tests {
         };
         let expired = expire_neural_state(NeuralState {
             state: Some("tool_use".into()),
+            timestamp: Some(1.0),
             agent_activity: Some(activity.clone()),
+            payload_bytes: Some(256),
             ..NeuralState::default()
         });
 
         assert_eq!(expired.state.as_deref(), Some("idle"));
         assert_eq!(expired.agent_activity, Some(activity));
+        assert_eq!(expired.timestamp, Some(1.0));
+        assert_eq!(expired.payload_bytes, Some(256));
     }
 }
