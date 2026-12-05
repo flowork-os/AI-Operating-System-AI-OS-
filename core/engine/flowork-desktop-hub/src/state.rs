@@ -9,11 +9,44 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const NEURAL_STATE_MAX_AGE_SECONDS: f64 = 120.0;
 pub const IDLE_REDRAW_INTERVAL: Duration = Duration::from_secs(2);
+const LOW_END_MEMORY_THRESHOLD_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+const LOW_END_MAX_CPU_THREADS: usize = 4;
 
 pub fn idle_redraw_due(last_redraw: Option<Instant>, now: Instant) -> bool {
     match last_redraw {
         Some(last_redraw) => now.duration_since(last_redraw) >= IDLE_REDRAW_INTERVAL,
         None => true,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PerformanceProfile {
+    Standard,
+    LowEnd,
+}
+
+impl PerformanceProfile {
+    fn detect() -> Self {
+        let cpu_threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let total_memory_bytes = crate::telemetry::total_memory_bytes();
+        Self::for_hardware(cpu_threads, total_memory_bytes)
+    }
+
+    fn for_hardware(cpu_threads: usize, total_memory_bytes: Option<u64>) -> Self {
+        if cpu_threads <= LOW_END_MAX_CPU_THREADS
+            || total_memory_bytes.is_some_and(|bytes| bytes <= LOW_END_MEMORY_THRESHOLD_BYTES)
+        {
+            Self::LowEnd
+        } else {
+            Self::Standard
+        }
+    }
+
+    fn active_tick_interval_ms(self) -> u32 {
+        match self {
+            Self::Standard => 100,
+            Self::LowEnd => 200,
+        }
     }
 }
 
@@ -125,6 +158,7 @@ pub struct EngineState {
     pub subtitle_alpha: f64,
     pub theme: ThemePalette,
     pub is_idle: bool,
+    performance_profile: PerformanceProfile,
     pub r_orbit: f64,
     pub target_r_orbit: f64,
     pub spin_angle: f64,
@@ -140,7 +174,7 @@ impl EngineState {
         if self.is_idle {
             200
         } else {
-            100
+            self.performance_profile.active_tick_interval_ms()
         }
     }
 
@@ -190,6 +224,7 @@ impl EngineState {
             subtitle_alpha: 0.0,
             theme: ThemePalette::oceanic(),
             is_idle: true,
+            performance_profile: PerformanceProfile::detect(),
             r_orbit: 170.0,
             target_r_orbit: 170.0,
             spin_angle: 0.0,
@@ -328,7 +363,8 @@ fn neural_state_is_active(neural: &NeuralState) -> bool {
 mod tests {
     use super::{
         expire_neural_state, idle_redraw_due, neural_state_is_active, neural_state_is_fresh,
-        AgentActivity, EngineState, NeuralState, SystemMetrics, IDLE_REDRAW_INTERVAL,
+        AgentActivity, EngineState, NeuralState, PerformanceProfile, SystemMetrics,
+        IDLE_REDRAW_INTERVAL,
     };
     use crate::github_trending::TrendingRepository;
     use std::sync::mpsc;
@@ -363,8 +399,39 @@ mod tests {
             empty_metrics_receiver(),
             empty_github_trending_receiver(),
         );
+        state.performance_profile = PerformanceProfile::Standard;
         state.is_idle = false;
         assert_eq!(state.tick_interval_ms(), 100);
+    }
+
+    #[test]
+    fn low_end_profile_caps_active_refresh_at_five_fps() {
+        let mut state = EngineState::new(
+            1,
+            1,
+            empty_metrics_receiver(),
+            empty_github_trending_receiver(),
+        );
+        state.performance_profile = PerformanceProfile::LowEnd;
+        state.is_idle = false;
+        assert_eq!(state.tick_interval_ms(), 200);
+    }
+
+    #[test]
+    fn low_end_profile_detects_older_cpus_or_limited_memory() {
+        let memory_bytes = 16 * 1024 * 1024 * 1024;
+        assert_eq!(
+            PerformanceProfile::for_hardware(2, Some(memory_bytes)),
+            PerformanceProfile::LowEnd
+        );
+        assert_eq!(
+            PerformanceProfile::for_hardware(8, Some(4 * 1024 * 1024 * 1024)),
+            PerformanceProfile::LowEnd
+        );
+        assert_eq!(
+            PerformanceProfile::for_hardware(8, Some(memory_bytes)),
+            PerformanceProfile::Standard
+        );
     }
 
     #[test]

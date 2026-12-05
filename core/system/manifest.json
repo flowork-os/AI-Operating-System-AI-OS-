@@ -2,14 +2,14 @@
   "format_version": "1.1",
   "generated_at": "2026-12-05T18:03:02Z",
   "version": "1.0.0",
-  "manifest_id": "97a191d1dae1b6aaee839c3314489ac4d6fd001550fa94a26c44fe24f0781180",
+  "manifest_id": "88b0101e16b4ac364851793e9532ead9d60ec0117384f5dec50fd3e157826942",
   "commit": "",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
   "total_files": 27667,
   "total_symlinks": 345,
-  "total_bytes": 1750946885,
+  "total_bytes": 1750954916,
   "files": {
     "core/.gitignore": {
       "sha256": "df2618da0f9344302ad17701a4fc54c1b1cd43f2cc96089a78211e53a84429f2",
@@ -124338,8 +124338,8 @@
       "target": "/opt/floworkos/bin/flowork-sysd"
     },
     "core/bin/flowork-compositor": {
-      "sha256": "e20570bde633cbe446b40de8dc0dc94649f7d3c1e32907d5c19e42aee154ca15",
-      "size": 4249,
+      "sha256": "6626db39cf0223b9ab7cedbd4119cec67eb9091da8b2111f3cc880396afa7ae0",
+      "size": 5189,
       "mode": "775",
       "target": "/opt/floworkos/bin/flowork-compositor"
     },
@@ -165930,7 +165930,7 @@
       "target": "/opt/floworkos/iso-builder/boot-skeleton/EFI/BOOT/fonts/unicode.pf2"
     },
     "core/bin/flowork-desktop-hub": {
-      "sha256": "db02c11647db29b53071ec8dd00fde797bca5efeeac63c3a42eb539ad4becff5",
+      "sha256": "d4e7b09e3dcc936fa1b6f0217a50158105bf6c70cc2825c1470356c4cbe15612",
       "size": 2431480,
       "mode": "755",
       "target": "/opt/floworkos/bin/flowork-desktop-hub"
@@ -165984,14 +165984,14 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/spectrum.rs"
     },
     "core/engine/flowork-desktop-hub/src/state.rs": {
-      "sha256": "d19fa5a0e008a5175257b913469f6ed9a83b5238cb3809682822ea994c9524f9",
-      "size": 11001,
+      "sha256": "408f157c9888fc8ac456260cc186d9ee2d0dd3cef165db77eb401e0f26f75aa3",
+      "size": 17945,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/state.rs"
     },
     "core/engine/flowork-desktop-hub/src/telemetry.rs": {
-      "sha256": "0e6086c57fb191689eff62992f49eac180b4e7576f07f5778060528301e4ad11",
-      "size": 40463,
+      "sha256": "bd6620c858cd8ed06ce103d552482ea66b6c762c9b8cd08e4bc51775bb0fb157",
+      "size": 40610,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/telemetry.rs"
     },

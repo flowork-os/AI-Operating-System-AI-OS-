@@ -606,6 +606,11 @@ fn read_memory() -> (
     parse_memory(&contents)
 }
 
+pub(crate) fn total_memory_bytes() -> Option<u64> {
+    let contents = fs::read_to_string("/proc/meminfo").ok()?;
+    parse_memory(&contents).1
+}
+
 fn parse_memory(
     contents: &str,
 ) -> (
