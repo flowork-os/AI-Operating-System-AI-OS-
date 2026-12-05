@@ -124,6 +124,7 @@ extern "C" {
     pub fn gdk_x11_window_get_xid(window: *mut c_void) -> c_ulong;
     pub fn gdk_x11_display_get_xdisplay(display: *mut c_void) -> *mut c_void;
     pub fn gdk_display_get_default() -> *mut c_void;
+    pub fn XFlush(display: *mut c_void) -> c_int;
 
     // Cairo
     pub fn cairo_save(cr: *mut c_void);

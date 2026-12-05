@@ -432,8 +432,8 @@ gsettings set org.nemo.window-state start-with-menu-bar false 2>/dev/null || tru
 # Enforce Flowork OS Glass Themes & Wallpaper across Cinnamon & GNOME environments
 SAVED_BG=$(gsettings get org.cinnamon.desktop.background picture-uri 2>/dev/null | tr -d "'\"")
 if [ -z "$SAVED_BG" ] || [ "$SAVED_BG" = "''" ]; then
-  gsettings set org.cinnamon.desktop.background picture-uri "file://$FLOWORK_OS_ROOT/theme/flowork-quantum-wallpaper.png" 2>/dev/null || true
-  gsettings set org.gnome.desktop.background picture-uri "file://$FLOWORK_OS_ROOT/theme/flowork-quantum-wallpaper.png" 2>/dev/null || true
+  gsettings set org.cinnamon.desktop.background picture-uri "file://$FLOWORK_OS_ROOT/theme/flowork-desktop-base.png" 2>/dev/null || true
+  gsettings set org.gnome.desktop.background picture-uri "file://$FLOWORK_OS_ROOT/theme/flowork-desktop-base.png" 2>/dev/null || true
 fi
 gsettings set org.cinnamon.desktop.background picture-options 'zoom' 2>/dev/null || true
 gsettings set org.cinnamon.desktop.interface gtk-theme 'Flowork-Quantum-Glass' 2>/dev/null || true
@@ -492,7 +492,7 @@ if [[ "$CURRENT_URI" == file://* ]]; then
 fi
 
 if [ -z "$TARGET_WP" ] || [ ! -f "$TARGET_WP" ]; then
-  TARGET_WP="$FLOWORK_OS_ROOT/theme/flowork-quantum-wallpaper.png"
+  TARGET_WP="$FLOWORK_OS_ROOT/theme/flowork-desktop-base.png"
 fi
 
 export FLOWORK_WALLPAPER="$TARGET_WP"
@@ -697,10 +697,6 @@ if [ -d "/run/live" ] || [ "$USER" = "flowork" ] || [ "$USER" = "live" ]; then
   fi
 fi
 
-if command -v xfce4-panel >/dev/null 2>&1 && ! pgrep -f "xfce4-panel" >/dev/null 2>&1; then
-  nohup xfce4-panel --disable-wm-check </dev/null >/dev/null 2>&1 & disown
-fi
-
 # mrflow-tray-menu disabled in top header as per user directive
 # if [ -x "/usr/local/bin/mrflow-tray-menu" ] && ! pgrep -f "mrflow-tray-menu" >/dev/null 2>&1; then
 #   (sleep 2 && /usr/local/bin/mrflow-tray-menu &) &
@@ -719,11 +715,9 @@ if [ -f "$FLOWORK_OS_ROOT/theme/wallpaper-sync-daemon.py" ] && ! pgrep -f "wallp
   python3 -u "$FLOWORK_OS_ROOT/theme/wallpaper-sync-daemon.py" >/dev/null 2>&1 &
 fi
 
-# Fallback Motion Ambient Reactor & Conversational Voice Daemon
-if [ -x "$FLOWORK_OS_ROOT/theme/flowork-motion-ambient" ] && ! pgrep -f "flowork-motion-ambient" >/dev/null 2>&1; then
-  "$FLOWORK_OS_ROOT/theme/flowork-motion-ambient" >/dev/null 2>&1 &
-elif [ -f "$FLOWORK_OS_ROOT/theme/flowork-motion-ambient.py" ] && ! pgrep -f "flowork-motion-ambient" >/dev/null 2>&1; then
-  python3 -u "$FLOWORK_OS_ROOT/theme/flowork-motion-ambient.py" >/dev/null 2>&1 &
+# Fallback Rust Motion Ambient Reactor & Conversational Voice Daemon
+if [ -x "$FLOWORK_OS_ROOT/bin/flowork-desktop-hub" ] && ! pgrep -f "flowork-desktop-hub" >/dev/null 2>&1; then
+  "$FLOWORK_OS_ROOT/bin/flowork-desktop-hub" >/dev/null 2>&1 &
 fi
 if [ -f "$FLOWORK_OS_ROOT/engine/personaplex/voice_daemon.py" ] && ! pgrep -f "voice_daemon.py" >/dev/null 2>&1; then
   python3 -u "$FLOWORK_OS_ROOT/engine/personaplex/voice_daemon.py" >/dev/null 2>&1 &

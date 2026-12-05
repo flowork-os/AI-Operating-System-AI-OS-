@@ -1,10 +1,11 @@
 // 👑 FLOWORK OS — SOVEREIGN DESKTOP ENGINE (FLOWORKOS.COM)
 // Contributor: floworkos@gmail.com
+use crate::github_trending::TrendingRepository;
 use crate::telemetry::SystemMetrics;
 use serde::Deserialize;
 use std::fs;
 use std::sync::mpsc::{Receiver, TryRecvError};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 pub const NEURAL_STATE_MAX_AGE_SECONDS: f64 = 120.0;
 
@@ -104,6 +105,13 @@ pub struct EngineState {
     pub system_metrics: SystemMetrics,
     telemetry_receiver: Receiver<SystemMetrics>,
     telemetry_disconnected: bool,
+    pub github_trending: Vec<TrendingRepository>,
+    pub github_trending_error: Option<String>,
+    pub github_trending_updated_at: Option<SystemTime>,
+    github_trending_receiver: Receiver<Result<Vec<TrendingRepository>, String>>,
+    github_trending_disconnected: bool,
+    pub hovered_github_repo: Option<usize>,
+    pub github_click_feedback: Option<(usize, Instant)>,
     pub spectrum: Vec<f64>,
     pub subtitle_text: String,
     pub subtitle_alpha: f64,
@@ -128,7 +136,12 @@ impl EngineState {
         }
     }
 
-    pub fn new(w: i32, h: i32, telemetry_receiver: Receiver<SystemMetrics>) -> Self {
+    pub fn new(
+        w: i32,
+        h: i32,
+        telemetry_receiver: Receiver<SystemMetrics>,
+        github_trending_receiver: Receiver<Result<Vec<TrendingRepository>, String>>,
+    ) -> Self {
         let mut wp_surf = std::ptr::null_mut();
         let mut wp_w = 1920;
         let mut wp_h = 1080;
@@ -157,6 +170,13 @@ impl EngineState {
             system_metrics: SystemMetrics::default(),
             telemetry_receiver,
             telemetry_disconnected: false,
+            github_trending: Vec::new(),
+            github_trending_error: None,
+            github_trending_updated_at: None,
+            github_trending_receiver,
+            github_trending_disconnected: false,
+            hovered_github_repo: None,
+            github_click_feedback: None,
             spectrum: vec![0.0; 24],
             subtitle_text: String::new(),
             subtitle_alpha: 0.0,
@@ -174,6 +194,25 @@ impl EngineState {
     }
 
     pub fn poll_ipc(&mut self) {
+        loop {
+            match self.github_trending_receiver.try_recv() {
+                Ok(Ok(repositories)) => {
+                    self.github_trending = repositories;
+                    self.github_trending_updated_at = Some(SystemTime::now());
+                    self.github_trending_error = None;
+                }
+                Ok(Err(error)) => self.github_trending_error = Some(error),
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => {
+                    if !self.github_trending_disconnected {
+                        eprintln!("GitHub Trending feed worker disconnected.");
+                        self.github_trending_disconnected = true;
+                    }
+                    break;
+                }
+            }
+        }
+
         loop {
             match self.telemetry_receiver.try_recv() {
                 Ok(metrics) => self.system_metrics = metrics,
@@ -228,11 +267,20 @@ impl EngineState {
             self.subtitle_alpha = (self.subtitle_alpha - 0.008).max(0.0);
         }
 
-        // 4. Update idle state
+        self.refresh_animation_activity(Instant::now());
+    }
+
+    fn refresh_animation_activity(&mut self, now: Instant) {
+        self.github_click_feedback = self
+            .github_click_feedback
+            .filter(|(_, deadline)| now < *deadline);
+
         let has_activity = neural_state_is_active(&self.neural)
             || self.subtitle_alpha > 0.05
             || self.spectrum.iter().any(|&v| v > 0.08)
-            || self.active_hover_node.is_some();
+            || self.active_hover_node.is_some()
+            || self.hovered_github_repo.is_some()
+            || self.github_click_feedback.is_some();
         self.is_idle = !has_activity;
 
         // 5. Orbital physics decay
@@ -274,24 +322,82 @@ mod tests {
         expire_neural_state, neural_state_is_active, neural_state_is_fresh, AgentActivity,
         EngineState, NeuralState, SystemMetrics,
     };
+    use crate::github_trending::TrendingRepository;
     use std::sync::mpsc;
+    use std::time::{Duration, Instant};
 
     fn empty_metrics_receiver() -> mpsc::Receiver<SystemMetrics> {
         let (_, receiver) = mpsc::channel();
         receiver
     }
 
+    fn empty_github_trending_receiver() -> mpsc::Receiver<Result<Vec<TrendingRepository>, String>> {
+        let (_, receiver) = mpsc::channel();
+        receiver
+    }
+
     #[test]
     fn idle_uses_five_fps() {
-        let state = EngineState::new(1, 1, empty_metrics_receiver());
+        let state = EngineState::new(
+            1,
+            1,
+            empty_metrics_receiver(),
+            empty_github_trending_receiver(),
+        );
         assert_eq!(state.frame_interval_ms(), 200);
     }
 
     #[test]
     fn active_uses_ten_fps() {
-        let mut state = EngineState::new(1, 1, empty_metrics_receiver());
+        let mut state = EngineState::new(
+            1,
+            1,
+            empty_metrics_receiver(),
+            empty_github_trending_receiver(),
+        );
         state.is_idle = false;
         assert_eq!(state.frame_interval_ms(), 100);
+    }
+
+    #[test]
+    fn polling_applies_github_trending_results() {
+        let (sender, receiver) = mpsc::channel();
+        let mut state = EngineState::new(1, 1, empty_metrics_receiver(), receiver);
+        let repositories = vec![TrendingRepository {
+            full_name: "owner/repo".into(),
+            language: Some("Rust".into()),
+            stars: 123,
+        }];
+        sender.send(Ok(repositories.clone())).unwrap();
+
+        state.poll_ipc();
+
+        assert_eq!(state.github_trending, repositories);
+        assert!(state.github_trending_updated_at.is_some());
+        assert_eq!(state.github_trending_error, None);
+    }
+
+    #[test]
+    fn github_hover_and_click_feedback_keep_animation_responsive() {
+        let mut state = EngineState::new(
+            1,
+            1,
+            empty_metrics_receiver(),
+            empty_github_trending_receiver(),
+        );
+        state.hovered_github_repo = Some(0);
+        state.refresh_animation_activity(Instant::now());
+        assert_eq!(state.frame_interval_ms(), 100);
+
+        state.hovered_github_repo = None;
+        state.github_click_feedback = Some((0, Instant::now() + Duration::from_secs(1)));
+        state.refresh_animation_activity(Instant::now());
+        assert_eq!(state.frame_interval_ms(), 100);
+
+        state.github_click_feedback = Some((0, Instant::now() - Duration::from_secs(1)));
+        state.refresh_animation_activity(Instant::now());
+        assert_eq!(state.frame_interval_ms(), 200);
+        assert_eq!(state.github_click_feedback, None);
     }
 
     #[test]

@@ -10,6 +10,7 @@ import json
 import time
 import subprocess
 import hashlib
+import re
 from PIL import Image
 import gi
 gi.require_version('Gtk', '3.0')
@@ -18,6 +19,7 @@ gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
 
 WALLPAPERS = [
+    ("Flowork Desktop Blueprint", "/opt/floworkos/theme/flowork-desktop-base.png"),
     ("Flowork Quantum Wallpaper (Default)", "/opt/floworkos/theme/flowork-quantum-wallpaper.png"),
     ("Flowork Sovereign Core", "/opt/floworkos/theme/wallpaper-flowork.png"),
     ("Flowork Sovereign Identity", "/opt/floworkos/theme/wallpapers/FLOWORK.jpeg"),
@@ -35,6 +37,55 @@ WALLPAPERS = [
     ("WhiteSur Light Glacier", "/opt/floworkos/theme/wallpapers/WhiteSur-light.jpg"),
     ("WhiteSur Morning Aurora", "/opt/floworkos/theme/wallpapers/WhiteSur-morning.jpg"),
 ]
+
+def xfce_wallpaper_properties(configured_properties, xrandr_output):
+    properties = [
+        prop.strip()
+        for prop in configured_properties
+        if prop.strip().endswith("/last-image")
+    ]
+    if properties:
+        return properties
+
+    monitors = re.findall(r"^(\S+)\s+connected(?:\s|$)", xrandr_output, re.MULTILINE)
+    return [
+        f"/backdrop/screen0/monitor{monitor}/workspace0/last-image"
+        for monitor in monitors
+    ]
+
+
+def _sync_xfce_wallpaper(file_path):
+    result = subprocess.run(
+        ["xfconf-query", "-c", "xfce4-desktop", "-l"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    configured_properties = result.stdout.splitlines() if result.returncode == 0 else []
+    properties = xfce_wallpaper_properties(configured_properties, "")
+    if not properties:
+        monitors = subprocess.run(
+            ["xrandr", "--query"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        properties = xfce_wallpaper_properties([], monitors.stdout)
+    if not properties:
+        raise RuntimeError("No connected display found for XFCE wallpaper settings")
+
+    for prop in properties:
+        subprocess.run(
+            [
+                "xfconf-query", "-c", "xfce4-desktop", "-p", prop,
+                "--create", "-t", "string", "-s", file_path,
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
 
 def get_all_wallpapers():
     """Returns combined list of user wallpapers and built-in presets."""
@@ -103,6 +154,7 @@ def apply_wallpaper_file(file_path):
         if os.path.exists(config_file):
             with open(config_file, "r") as f:
                 data = json.load(f)
+        data["wallpaper"] = file_path
         data["wallpaper_image"] = file_path
         with open(config_file, "w") as f:
             json.dump(data, f, indent=2)
@@ -119,12 +171,17 @@ def apply_wallpaper_file(file_path):
         pass
 
     try:
-        subprocess.run([
-            "xfconf-query", "-c", "xfce4-desktop", "-p",
-            "/backdrop/screen0/monitor0/workspace0/last-image", "-s", file_path
-        ], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except Exception:
-        pass
+        from gi.repository import Gio
+        settings = Gio.Settings.new("org.cinnamon.desktop.background")
+        settings.set_string("picture-uri", f"file://{file_path}")
+    except GLib.Error as e:
+        print(f"Warning: Could not update Cinnamon wallpaper: {e}", file=sys.stderr)
+
+    try:
+        _sync_xfce_wallpaper(file_path)
+    except (OSError, subprocess.SubprocessError, RuntimeError) as e:
+        detail = e.stderr.strip() if isinstance(e, subprocess.CalledProcessError) and e.stderr else str(e)
+        print(f"Warning: Could not persist XFCE wallpaper: {detail}", file=sys.stderr)
 
     # 6. Paint immediately to X11 root window as fallback
     target = file_path
@@ -148,9 +205,16 @@ def apply_wallpaper_file(file_path):
             pass
 
     try:
-        subprocess.run(["feh", "--no-fehbg", "--bg-fill", target], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except Exception:
-        pass
+        subprocess.run(
+            ["feh", "--bg-fill", target],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+    except (OSError, subprocess.SubprocessError) as e:
+        detail = e.stderr.strip() if isinstance(e, subprocess.CalledProcessError) and e.stderr else str(e)
+        print(f"Warning: Could not persist wallpaper with feh: {detail}", file=sys.stderr)
 
     # 7. Restart flowork-motion-ambient service to cycle animation seamlessly
     try:

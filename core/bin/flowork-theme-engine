@@ -20,6 +20,7 @@ MASTER_THEMES_FILE = "/opt/floworkos/theme/themes.json"
 CURRENT_THEME_FILE = "/opt/floworkos/theme/current-theme.json"
 XFWM4_GENERATOR = "/opt/floworkos/theme/generate-xfwm4-theme.py"
 SET_WALLPAPER_SCRIPT = "/opt/floworkos/theme/set-root-wallpaper.py"
+CURRENT_WALLPAPER_FILE = "/opt/floworkos/theme/current-wallpaper.path"
 
 def resolve_user_home():
     home = os.environ.get("HOME")
@@ -149,7 +150,42 @@ def apply_xfwm4_theme(accent_rgb):
         except Exception:
             pass
 
+def resolve_wallpaper_path(
+    theme_wallpaper,
+    state_file=CURRENT_WALLPAPER_FILE,
+    user_config_file=None,
+):
+    if user_config_file is None:
+        user_config_file = os.path.expanduser("~/.config/flowork/wallpaper.conf")
+
+    try:
+        with open(user_config_file, "r", encoding="utf-8") as f:
+            selected_wallpaper = next(
+                (line.split("=", 1)[1].strip() for line in f if line.startswith("current=")),
+                "",
+            )
+        if selected_wallpaper and os.path.isfile(selected_wallpaper):
+            return selected_wallpaper
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        print(f"Warning: Could not read user wallpaper selection: {e}", file=sys.stderr)
+
+    try:
+        with open(state_file, "r", encoding="utf-8") as f:
+            selected_wallpaper = f.read().strip()
+        if selected_wallpaper and os.path.isfile(selected_wallpaper):
+            return selected_wallpaper
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        print(f"Warning: Could not read system wallpaper state: {e}", file=sys.stderr)
+
+    return theme_wallpaper
+
+
 def apply_wallpaper(wallpaper_path):
+    wallpaper_path = resolve_wallpaper_path(wallpaper_path)
     if not wallpaper_path or not os.path.exists(wallpaper_path):
         return
 

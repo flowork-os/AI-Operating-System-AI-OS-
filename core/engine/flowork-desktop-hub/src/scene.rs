@@ -1,4 +1,5 @@
 use crate::ffi::*;
+use crate::github_trending::TrendingRepository;
 use crate::state::{AgentActivity, NeuralState, NEURAL_STATE_MAX_AGE_SECONDS};
 use crate::telemetry::{CryptoQuote, ProcessMetric, SystemMetrics};
 use std::f64::consts::PI;
@@ -9,6 +10,7 @@ const OVERVIEW_WIDTH: f64 = 560.0;
 const OVERVIEW_HEIGHT: f64 = 300.0;
 const WALLPAPER_WIDTH: f64 = 2752.0;
 const WALLPAPER_HEIGHT: f64 = 1536.0;
+const TRENDING_REPOSITORY_LIMIT: usize = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Point {
@@ -465,6 +467,11 @@ pub unsafe fn render_scene(
     screen_h: i32,
     metrics: &SystemMetrics,
     activity: &NeuralState,
+    github_trending: &[TrendingRepository],
+    github_trending_error: Option<&str>,
+    github_trending_updated_at: Option<SystemTime>,
+    hovered_github_repo: Option<usize>,
+    clicked_github_repo: Option<usize>,
     t: f64,
 ) {
     let layout = SceneLayout::new(screen_w, screen_h);
@@ -488,12 +495,16 @@ pub unsafe fn render_scene(
                 t,
             );
         } else {
-            draw_placeholder_panel(
+            draw_github_trending(
                 cr,
                 layout.left[i],
+                github_trending,
+                github_trending_error,
+                github_trending_updated_at,
+                hovered_github_repo,
+                clicked_github_repo,
                 layout.left_depths[i],
                 t,
-                i as f64 * 0.17,
             );
         }
 
@@ -584,14 +595,344 @@ unsafe fn render_connectors(cr: *mut c_void, layout: SceneLayout, t: f64) {
     cairo_restore(cr);
 }
 
-unsafe fn draw_placeholder_panel(
+unsafe fn draw_github_trending(
     cr: *mut c_void,
     panel: PanelGeometry,
+    repositories: &[TrendingRepository],
+    error: Option<&str>,
+    updated_at: Option<SystemTime>,
+    hovered_repo: Option<usize>,
+    clicked_repo: Option<usize>,
     depth: f64,
     t: f64,
-    phase: f64,
 ) {
-    draw_panel_backdrop(cr, panel, 9.0, depth, t, phase);
+    let rect = panel.content_rect();
+    let font_scale = (rect.width / 320.0)
+        .min(rect.height / 250.0)
+        .clamp(0.65, 1.10);
+    let inset = rect.width * 0.055;
+    let radius = 9.0;
+    let font = CString::new("sans-serif").unwrap();
+    let mono_font = CString::new("monospace").unwrap();
+    let heading = CString::new("GITHUB TRENDING").unwrap();
+    let eyebrow = CString::new(github_trending_status(repositories, error, updated_at)).unwrap();
+    let header_color = (0.18, 0.82, 0.96);
+
+    draw_panel_backdrop(cr, panel, radius, depth, t, 0.34);
+
+    cairo_save(cr);
+    rounded_quad(cr, panel.corners, radius);
+    cairo_clip(cr);
+    cairo_transform(cr, &panel.content_transform_at(0.08));
+    cairo_select_font_face(
+        cr,
+        font.as_ptr(),
+        CAIRO_FONT_SLANT_NORMAL,
+        CAIRO_FONT_WEIGHT_BOLD,
+    );
+    cairo_set_font_size(cr, 14.0 * font_scale);
+    cairo_set_source_rgba(cr, 0.88, 0.96, 1.0, 0.96 * depth);
+    cairo_move_to(
+        cr,
+        rect.x + inset + 8.0 * font_scale,
+        rect.y + 25.0 * font_scale,
+    );
+    cairo_show_text(cr, heading.as_ptr());
+
+    cairo_set_font_size(cr, 7.8 * font_scale);
+    cairo_set_source_rgba(
+        cr,
+        header_color.0,
+        header_color.1,
+        header_color.2,
+        0.98 * depth,
+    );
+    cairo_move_to(cr, rect.x + inset, rect.y + 44.0 * font_scale);
+    cairo_show_text(cr, eyebrow.as_ptr());
+    cairo_set_line_width(cr, 1.0);
+    cairo_set_source_rgba(
+        cr,
+        header_color.0,
+        header_color.1,
+        header_color.2,
+        0.42 * depth,
+    );
+    cairo_move_to(cr, rect.x + inset, rect.y + 53.0 * font_scale);
+    cairo_line_to(cr, rect.x + rect.width - inset, rect.y + 53.0 * font_scale);
+    cairo_stroke(cr);
+    cairo_restore(cr);
+
+    let grid_x = rect.x + inset;
+    let grid_width = rect.width - 2.0 * inset;
+    if repositories.is_empty() {
+        let message = if error.is_some() {
+            "TRENDING FEED UNAVAILABLE"
+        } else {
+            "LOADING GITHUB TRENDING"
+        };
+        let message = CString::new(message).unwrap();
+        let detail = CString::new(
+            error
+                .map(|value| bounded_activity_text(value, 38))
+                .unwrap_or_else(|| "Fetching this week's top repositories".into()),
+        )
+        .unwrap_or_default();
+        cairo_save(cr);
+        rounded_quad(cr, panel.corners, radius);
+        cairo_clip(cr);
+        cairo_transform(cr, &panel.content_transform_at(0.52));
+        cairo_select_font_face(
+            cr,
+            font.as_ptr(),
+            CAIRO_FONT_SLANT_NORMAL,
+            CAIRO_FONT_WEIGHT_BOLD,
+        );
+        cairo_set_font_size(cr, 9.0 * font_scale);
+        cairo_set_source_rgba(cr, 0.86, 0.95, 1.0, 0.94 * depth);
+        cairo_move_to(cr, grid_x + 6.0 * font_scale, rect.height * 0.43);
+        cairo_show_text(cr, message.as_ptr());
+        cairo_select_font_face(
+            cr,
+            font.as_ptr(),
+            CAIRO_FONT_SLANT_NORMAL,
+            CAIRO_FONT_WEIGHT_NORMAL,
+        );
+        cairo_set_font_size(cr, 7.0 * font_scale);
+        cairo_set_source_rgba(cr, 0.76, 0.88, 0.96, 0.88 * depth);
+        cairo_move_to(cr, grid_x + 6.0 * font_scale, rect.height * 0.52);
+        cairo_show_text(cr, detail.as_ptr());
+        cairo_restore(cr);
+        return;
+    }
+
+    let row_top = rect.y + 58.0 * font_scale;
+    let row_bottom = rect.y + rect.height - 9.0 * font_scale;
+    let row_height = (row_bottom - row_top) / TRENDING_REPOSITORY_LIMIT as f64;
+    for (index, repository) in repositories
+        .iter()
+        .take(TRENDING_REPOSITORY_LIMIT)
+        .enumerate()
+    {
+        let row_y = row_top + index as f64 * row_height;
+        let row_center = (row_y + row_height * 0.5) / rect.height;
+        let is_hovered = hovered_repo == Some(index);
+        let is_clicked = clicked_repo == Some(index);
+        let pulse = (t * 14.0).sin() * 0.5 + 0.5;
+        let row_accent = if is_clicked {
+            (1.0, 0.82, 0.35)
+        } else {
+            header_color
+        };
+        let rank = CString::new(format!("{:02}", index + 1)).unwrap();
+        let name =
+            CString::new(bounded_activity_text(&repository.full_name, 42)).unwrap_or_default();
+        let language = repository.language.as_deref().unwrap_or("OPEN SOURCE");
+        let detail = CString::new(format!(
+            "{}  ·  ★{}",
+            bounded_activity_text(language, 16),
+            format_star_count(repository.stars)
+        ))
+        .unwrap_or_default();
+
+        cairo_save(cr);
+        rounded_quad(cr, panel.corners, radius);
+        cairo_clip(cr);
+        cairo_transform(cr, &panel.content_transform_at(row_center));
+        cairo_rectangle(
+            cr,
+            grid_x,
+            row_y + 1.0 * font_scale,
+            grid_width,
+            row_height - 2.0 * font_scale,
+        );
+        cairo_set_source_rgba(
+            cr,
+            row_accent.0,
+            row_accent.1,
+            row_accent.2,
+            (if is_clicked {
+                0.15 + pulse * 0.12
+            } else if is_hovered {
+                0.10 + pulse * 0.07
+            } else {
+                0.045
+            }) * depth,
+        );
+        cairo_fill_preserve(cr);
+        cairo_set_line_width(
+            cr,
+            if is_clicked {
+                (1.8 + pulse * 0.8) * font_scale
+            } else if is_hovered {
+                1.5 * font_scale
+            } else {
+                0.9 * font_scale
+            },
+        );
+        cairo_set_source_rgba(
+            cr,
+            row_accent.0,
+            row_accent.1,
+            row_accent.2,
+            (if is_clicked {
+                0.74 + pulse * 0.24
+            } else if is_hovered {
+                0.72
+            } else {
+                0.18
+            }) * depth,
+        );
+        cairo_stroke(cr);
+
+        cairo_select_font_face(
+            cr,
+            mono_font.as_ptr(),
+            CAIRO_FONT_SLANT_NORMAL,
+            CAIRO_FONT_WEIGHT_BOLD,
+        );
+        cairo_set_font_size(cr, 8.2 * font_scale);
+        cairo_set_source_rgba(cr, row_accent.0, row_accent.1, row_accent.2, 0.96 * depth);
+        cairo_move_to(cr, grid_x + 4.0 * font_scale, row_y + row_height * 0.43);
+        cairo_show_text(cr, rank.as_ptr());
+        let name_alpha = if is_hovered || is_clicked { 1.0 } else { 0.96 };
+        cairo_set_source_rgba(cr, 0.94, 0.99, 1.0, name_alpha * depth);
+        cairo_move_to(cr, grid_x + 23.0 * font_scale, row_y + row_height * 0.43);
+        cairo_show_text(cr, name.as_ptr());
+
+        cairo_select_font_face(
+            cr,
+            font.as_ptr(),
+            CAIRO_FONT_SLANT_NORMAL,
+            CAIRO_FONT_WEIGHT_NORMAL,
+        );
+        cairo_set_font_size(cr, 6.8 * font_scale);
+        cairo_set_source_rgba(cr, 0.70, 0.86, 0.94, 0.90 * depth);
+        cairo_move_to(cr, grid_x + 23.0 * font_scale, row_y + row_height * 0.80);
+        cairo_show_text(cr, detail.as_ptr());
+        cairo_restore(cr);
+    }
+}
+
+fn github_trending_status(
+    repositories: &[TrendingRepository],
+    error: Option<&str>,
+    updated_at: Option<SystemTime>,
+) -> String {
+    if let Some(error) = error {
+        let error = bounded_activity_text(error, 24);
+        return if repositories.is_empty() {
+            format!("FEED ERROR · {error}")
+        } else {
+            format!("STALE · {error}")
+        };
+    }
+    let Some(updated_at) = updated_at else {
+        return "NEW THIS WEEK · TOP STARS · CLICK TO OPEN".into();
+    };
+    let age_minutes = SystemTime::now()
+        .duration_since(updated_at)
+        .unwrap_or_default()
+        .as_secs()
+        / 60;
+    format!("NEW THIS WEEK · UPDATED {age_minutes}M · CLICK TO OPEN")
+}
+
+fn format_star_count(stars: u64) -> String {
+    if stars >= 1_000_000 {
+        let tenths = stars.saturating_add(50_000) / 100_000;
+        format!("{}.{:01}M", tenths / 10, tenths % 10)
+    } else if stars >= 1_000 {
+        let tenths = stars.saturating_add(50) / 100;
+        format!("{}.{:01}K", tenths / 10, tenths % 10)
+    } else {
+        stars.to_string()
+    }
+}
+
+fn trending_repo_row_quad(panel: PanelGeometry, index: usize) -> [Point; 4] {
+    let rect = panel.content_rect();
+    let font_scale = (rect.width / 320.0)
+        .min(rect.height / 250.0)
+        .clamp(0.65, 1.10);
+    let top = (rect.y + 58.0 * font_scale) / rect.height;
+    let bottom = (rect.y + rect.height - 9.0 * font_scale) / rect.height;
+    let row_height = (bottom - top) / TRENDING_REPOSITORY_LIMIT as f64;
+    let y0 = top + index as f64 * row_height;
+    let y1 = y0 + row_height;
+    [
+        panel.point_at(0.04, y0),
+        panel.point_at(0.96, y0),
+        panel.point_at(0.96, y1),
+        panel.point_at(0.04, y1),
+    ]
+}
+
+fn point_in_quad(point: Point, quad: [Point; 4]) -> bool {
+    let mut has_positive = false;
+    let mut has_negative = false;
+    for index in 0..quad.len() {
+        let start = quad[index];
+        let end = quad[(index + 1) % quad.len()];
+        let cross =
+            (end.x - start.x) * (point.y - start.y) - (end.y - start.y) * (point.x - start.x);
+        has_positive |= cross > 0.0;
+        has_negative |= cross < 0.0;
+        if has_positive && has_negative {
+            return false;
+        }
+    }
+    true
+}
+
+pub fn github_trending_repo_at(
+    screen_w: i32,
+    screen_h: i32,
+    x: f64,
+    y: f64,
+    repository_count: usize,
+) -> Option<usize> {
+    if x.is_finite() && y.is_finite() {
+        let panel = SceneLayout::new(screen_w, screen_h).left[2];
+        (0..repository_count.min(TRENDING_REPOSITORY_LIMIT))
+            .find(|&index| point_in_quad(Point { x, y }, trending_repo_row_quad(panel, index)))
+    } else {
+        None
+    }
+}
+
+pub fn github_trending_input_rectangles(
+    screen_w: i32,
+    screen_h: i32,
+    repository_count: usize,
+) -> Vec<XRectangle> {
+    let panel = SceneLayout::new(screen_w, screen_h).left[2];
+    (0..repository_count.min(TRENDING_REPOSITORY_LIMIT))
+        .map(|index| {
+            let quad = trending_repo_row_quad(panel, index);
+            let min_x = quad
+                .iter()
+                .map(|point| point.x)
+                .fold(f64::INFINITY, f64::min);
+            let max_x = quad
+                .iter()
+                .map(|point| point.x)
+                .fold(f64::NEG_INFINITY, f64::max);
+            let min_y = quad
+                .iter()
+                .map(|point| point.y)
+                .fold(f64::INFINITY, f64::min);
+            let max_y = quad
+                .iter()
+                .map(|point| point.y)
+                .fold(f64::NEG_INFINITY, f64::max);
+            XRectangle {
+                x: min_x.floor().clamp(i16::MIN as f64, i16::MAX as f64) as i16,
+                y: min_y.floor().clamp(i16::MIN as f64, i16::MAX as f64) as i16,
+                width: (max_x.ceil() - min_x.floor()).clamp(1.0, u16::MAX as f64) as u16,
+                height: (max_y.ceil() - min_y.floor()).clamp(1.0, u16::MAX as f64) as u16,
+            }
+        })
+        .collect()
 }
 
 unsafe fn draw_crypto_market(
@@ -1730,8 +2071,10 @@ fn connector_endpoints(panel_anchor: (f64, f64), layout: SceneLayout) -> ((f64, 
 mod tests {
     use super::{
         activity_eyebrow, connector_endpoints, crypto_feed_status, format_24h_change,
-        format_idr_price, format_usd_price, rgb_spectrum, telemetry_flow_lines,
-        telemetry_receipt_status, SceneLayout, OVERVIEW_HEIGHT, OVERVIEW_WIDTH,
+        format_idr_price, format_star_count, format_usd_price, github_trending_input_rectangles,
+        github_trending_repo_at, github_trending_status, rgb_spectrum, telemetry_flow_lines,
+        telemetry_receipt_status, trending_repo_row_quad, Point, SceneLayout, OVERVIEW_HEIGHT,
+        OVERVIEW_WIDTH,
     };
     use crate::state::{AgentActivity, NeuralState};
     use crate::telemetry::CryptoQuote;
@@ -1745,6 +2088,59 @@ mod tests {
         assert_eq!(format_24h_change(Some(1.25)), "  +1.25%");
         assert_eq!(format_24h_change(Some(-0.5)), "  -0.50%");
         assert_eq!(format_24h_change(None), "     N/A");
+    }
+
+    #[test]
+    fn formats_github_star_counts_compactly() {
+        assert_eq!(format_star_count(875), "875");
+        assert_eq!(format_star_count(12_400), "12.4K");
+        assert_eq!(format_star_count(1_250_000), "1.3M");
+    }
+
+    #[test]
+    fn github_trending_status_surfaces_feed_errors_and_cache_state() {
+        assert_eq!(
+            github_trending_status(&[], Some("HTTP 403 rate limit"), None),
+            "FEED ERROR · HTTP 403 rate limit"
+        );
+        let repositories = [crate::github_trending::TrendingRepository {
+            full_name: "owner/repo".into(),
+            language: None,
+            stars: 1,
+        }];
+        assert_eq!(
+            github_trending_status(&repositories, Some("HTTP 403 rate limit"), None),
+            "STALE · HTTP 403 rate limit"
+        );
+    }
+
+    #[test]
+    fn github_repo_click_targets_match_visible_rows_and_are_limited_to_loaded_items() {
+        for (width, height) in [(2560, 1080), (1920, 1080), (1366, 768)] {
+            let panel = SceneLayout::new(width, height).left[2];
+            for index in 0..5 {
+                let quad = trending_repo_row_quad(panel, index);
+                let center = Point {
+                    x: quad.iter().map(|point| point.x).sum::<f64>() / 4.0,
+                    y: quad.iter().map(|point| point.y).sum::<f64>() / 4.0,
+                };
+                assert_eq!(
+                    github_trending_repo_at(width, height, center.x, center.y, 5),
+                    Some(index)
+                );
+            }
+
+            let third_row = trending_repo_row_quad(panel, 2);
+            let third_row_center = Point {
+                x: third_row.iter().map(|point| point.x).sum::<f64>() / 4.0,
+                y: third_row.iter().map(|point| point.y).sum::<f64>() / 4.0,
+            };
+            assert_eq!(
+                github_trending_repo_at(width, height, third_row_center.x, third_row_center.y, 2),
+                None
+            );
+            assert_eq!(github_trending_input_rectangles(width, height, 2).len(), 2);
+        }
     }
 
     #[test]

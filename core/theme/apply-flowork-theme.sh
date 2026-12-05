@@ -11,6 +11,28 @@ ICON_THEME="Flowork-Quantum-Glass"
 CURSOR_THEME="breeze_cursors"
 FONT_NAME="Inter 10"
 WALLPAPER="/opt/floworkos/theme/wallpapers/flowork-aurora-dark.jpg"
+WALLPAPER_STATE="/opt/floworkos/theme/current-wallpaper.path"
+USER_WALLPAPER_STATE="$HOME/.config/flowork/wallpaper.conf"
+
+SAVED_WALLPAPER=""
+if [[ -r "$USER_WALLPAPER_STATE" ]]; then
+  while IFS='=' read -r key value; do
+    if [[ "$key" == "current" ]]; then
+      SAVED_WALLPAPER="$value"
+      break
+    fi
+  done < "$USER_WALLPAPER_STATE"
+fi
+
+if [[ -z "$SAVED_WALLPAPER" || ! -f "$SAVED_WALLPAPER" ]]; then
+  if [[ -r "$WALLPAPER_STATE" ]]; then
+    read -r SAVED_WALLPAPER < "$WALLPAPER_STATE"
+  fi
+fi
+
+if [[ -n "$SAVED_WALLPAPER" && -f "$SAVED_WALLPAPER" ]]; then
+  WALLPAPER="$SAVED_WALLPAPER"
+fi
 
 apply_theme() {
   echo "=========================================================="
