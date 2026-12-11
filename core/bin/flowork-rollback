@@ -1,0 +1,234 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# 👑 FLOWORK OS — CURRENT UPSTREAM SNAPSHOT RESTORE
+# Restores system-managed files from the freshly fetched origin/main snapshot.
+# ==============================================================================
+
+set -euo pipefail
+
+# --- Color Palettes ---
+CYAN='\033[38;2;0;242;254m'
+GREEN='\033[38;2;0;255;102m'
+AMBER='\033[38;2;255;184;0m'
+RED='\033[38;2;255;51;102m'
+MUTED='\033[38;2;120;140;160m'
+BOLD='\033[1m'
+RESET='\033[0m'
+
+log_info() { echo -e "  ${CYAN}ℹ${RESET}  $1"; }
+log_ok()   { echo -e "  ${GREEN}✓${RESET}  $1"; }
+log_warn() { echo -e "  ${AMBER}⚠${RESET}  $1"; }
+log_fail() { echo -e "  ${RED}✗${RESET}  $1" >&2; }
+
+# --- Repositories & Paths ---
+REPO_URL="https://github.com/flowork-os/AI-Operating-System-AI-OS-.git"
+FLOWORK_ROOT="/opt/floworkos"
+
+# Auto-detect staging directory
+if [ -n "${FLOWORK_REPO_DIR:-}" ] && [ -d "${FLOWORK_REPO_DIR}/.git" ]; then
+    REPO_DIR="${FLOWORK_REPO_DIR}"
+elif [ -d "${HOME}/flowork-os-repo/.git" ]; then
+    REPO_DIR="${HOME}/flowork-os-repo"
+elif [ -d "/opt/flowork-os-repo/.git" ]; then
+    REPO_DIR="/opt/flowork-os-repo"
+else
+    REPO_DIR="${HOME}/flowork-os-repo"
+fi
+
+# Resolve token
+TOKEN_PATH=""
+for candidate in "${HOME}/Downloads/token" "${FLOWORK_ROOT}/bin/token" "${FLOWORK_TOKEN_PATH:-}"; do
+    if [ -n "$candidate" ] && [ -f "$candidate" ]; then
+        TOKEN_PATH="$candidate"
+        break
+    fi
+done
+
+AUTO_CONFIRM=false
+DRY_RUN=false
+TARGET_INPUT=""
+LIST_ONLY=false
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -y|--yes|--force)
+            AUTO_CONFIRM=true
+            shift
+            ;;
+        --dry-run)
+            DRY_RUN=true
+            shift
+            ;;
+        --list)
+            LIST_ONLY=true
+            shift
+            ;;
+        --target|-t)
+            TARGET_INPUT="$2"
+            shift 2
+            ;;
+        -*)
+            echo "Unknown option: $1"
+            echo "Usage: flowork-rollback [--yes] [--dry-run] [--list] [--target origin/main]"
+            exit 1
+            ;;
+        *)
+            TARGET_INPUT="$1"
+            shift
+            ;;
+    esac
+done
+
+echo -e "${BOLD}${CYAN}================================================================${RESET}"
+echo -e "${BOLD}${GREEN}  👑 FLOWORK OS — CURRENT UPSTREAM SNAPSHOT RESTORE                ${RESET}"
+echo -e "${BOLD}${CYAN}================================================================${RESET}"
+
+# Setup GIT_ASKPASS if token exists
+ASKPASS_SCRIPT=""
+if [ -n "${TOKEN_PATH}" ] && [ -f "${TOKEN_PATH}" ]; then
+    GH_TOKEN=$(head -n 1 "${TOKEN_PATH}" | tr -d '\r\n[:space:]')
+    ASKPASS_SCRIPT=$(mktemp /tmp/flowork-askpass-XXXXXX.sh)
+    cat <<EOF > "${ASKPASS_SCRIPT}"
+#!/usr/bin/env bash
+case "\$1" in
+    *Username*) echo "x-access-token" ;;
+    *Password*) echo "${GH_TOKEN}" ;;
+    *) echo "" ;;
+esac
+EOF
+    chmod 700 "${ASKPASS_SCRIPT}"
+    export GIT_ASKPASS="${ASKPASS_SCRIPT}"
+fi
+
+cleanup() {
+    if [ -n "${ASKPASS_SCRIPT:-}" ] && [ -f "${ASKPASS_SCRIPT}" ]; then
+        rm -f "${ASKPASS_SCRIPT}"
+    fi
+}
+trap cleanup EXIT
+
+# Ensure repo directory is cloned and ready
+if [ ! -d "${REPO_DIR}/.git" ]; then
+    log_info "Menginisialisasi klon repositori staging di ${REPO_DIR}..."
+    mkdir -p "$(dirname "${REPO_DIR}")"
+    git clone --quiet "${REPO_URL}" "${REPO_DIR}"
+fi
+
+# Always refresh the single authoritative branch. Do not retain or use old release tags.
+log_info "Mengambil snapshot terkini dari GitHub origin/main..."
+if ! git -C "${REPO_DIR}" fetch --quiet origin +refs/heads/main:refs/remotes/origin/main --prune; then
+    log_fail "Tidak dapat mengambil origin/main terkini; rollback dibatalkan."
+    exit 1
+fi
+
+TARGET_COMMIT=$(git -C "${REPO_DIR}" rev-parse --verify "refs/remotes/origin/main^{commit}" 2>/dev/null || true)
+if [ -z "${TARGET_COMMIT}" ]; then
+    log_fail "origin/main tidak memiliki commit valid; rollback dibatalkan."
+    exit 1
+fi
+
+if [ "${LIST_ONLY}" = true ]; then
+    git -C "${REPO_DIR}" log -1 --format="Snapshot aktif: %h | %ci | %s" "${TARGET_COMMIT}"
+    exit 0
+fi
+
+case "${TARGET_INPUT}" in
+    ""|latest|main|origin/main)
+        TARGET_TAG="origin/main"
+        TARGET_NAME="Current upstream main snapshot"
+        ;;
+    *)
+        log_fail "Rollback ke rilis/tag lama dinonaktifkan. Hanya origin/main terkini yang diizinkan."
+        exit 1
+        ;;
+esac
+
+if [ -z "${TARGET_COMMIT}" ]; then
+    log_fail "Tidak dapat menemukan snapshot upstream yang valid."
+    exit 1
+fi
+
+log_info "Target Snapshot: ${BOLD}${GREEN}${TARGET_TAG}${RESET} (${TARGET_NAME})"
+
+COMMIT_DETAILS=$(git -C "${REPO_DIR}" log -1 --format="%h | %an | %ci | %s" "${TARGET_COMMIT}")
+log_ok "Commit Target: ${BOLD}${COMMIT_DETAILS}${RESET}"
+
+# Confirm prompt
+if [ "${AUTO_CONFIRM}" != true ] && [ "${DRY_RUN}" != true ]; then
+    echo ""
+    echo -e "${BOLD}${AMBER}  ⚠  KONFIRMASI PEMULIHAN SNAPSHOT SISTEM  ⚠${RESET}"
+    echo -e "  Sistem akan diselaraskan ke: ${BOLD}${GREEN}${TARGET_NAME}${RESET} [${TARGET_TAG}]"
+    echo -e "  Direktori target: ${FLOWORK_ROOT}, /usr/local/bin, /etc/skel"
+    echo -e "  Berkas konfigurasi dev, token, runtime AI, dan chat history akan ${BOLD}tetap aman${RESET}."
+    echo ""
+    read -rp "  Ketik 'ya' untuk melanjutkan rollback: " CONFIRM_INPUT
+    if [[ "${CONFIRM_INPUT}" != "ya" && "${CONFIRM_INPUT}" != "y" && "${CONFIRM_INPUT}" != "YA" ]]; then
+        log_warn "Rollback dibatalkan oleh pengguna."
+        exit 0
+    fi
+fi
+
+if [ "${DRY_RUN}" = true ]; then
+    log_info "[DRY-RUN] Simulasi pemulihan commit ${TARGET_COMMIT}..."
+    log_ok "[DRY-RUN] File sistem aman. Tidak ada perubahan yang diterapkan."
+    exit 0
+fi
+
+# Execute checkout
+log_info "Menyelaraskan repositori lokal ke commit ${TARGET_COMMIT}..."
+git -C "${REPO_DIR}" checkout -f "${TARGET_COMMIT}"
+
+RSYNC_OPTS=(
+    -av
+    --delete
+    --exclude="runtime/"
+    --exclude="flowork.dev"
+    --exclude="vault.json"
+    --exclude=".token"
+    --exclude="token"
+    --exclude="*.key"
+    --exclude="*.pem"
+    --exclude="connector/"
+    --exclude="history/chats/"
+    --exclude="screenshots/"
+    --exclude="__pycache__/"
+    --exclude="*.pyc"
+    --exclude=".git/"
+)
+
+# 1. Sync Core to /opt/floworkos
+if [ -d "${REPO_DIR}/core" ]; then
+    log_info "Memulihkan berkas inti Flowork OS (${FLOWORK_ROOT})..."
+    sudo rsync "${RSYNC_OPTS[@]}" "${REPO_DIR}/core/" "${FLOWORK_ROOT}/"
+fi
+
+# 2. Sync /etc/skel
+if [ -d "${REPO_DIR}/skel" ]; then
+    log_info "Memulihkan template konfigurasi (/etc/skel)..."
+    sudo rsync -av "${REPO_DIR}/skel/" "/etc/skel/"
+fi
+
+# 3. Sync /usr/local/bin
+if [ -d "${REPO_DIR}/system/bin" ]; then
+    log_info "Memulihkan biner sistem (/usr/local/bin)..."
+    sudo rsync -av "${REPO_DIR}/system/bin/" "/usr/local/bin/"
+fi
+
+# Fix ownership
+sudo chown -R mrflow:mrflow "${FLOWORK_ROOT}" 2>/dev/null || true
+
+# Rejuvenate user services
+log_info "Menyegarkan daemon HUD desktop..."
+systemctl --user daemon-reload 2>/dev/null || true
+if systemctl --user is-active --quiet flowork-center-reactor-hud.service 2>/dev/null; then
+    systemctl --user restart flowork-center-reactor-hud.service 2>/dev/null || true
+fi
+
+# Desktop Notification
+if command -v notify-send &>/dev/null; then
+    notify-send -i "dialog-information" "Flowork OS Rollback" "Sistem berhasil dikembalikan ke rilis ${TARGET_TAG}!" 2>/dev/null || true
+fi
+
+echo -e "\n${BOLD}${GREEN}================================================================${RESET}"
+echo -e "${BOLD}${GREEN}  ✓ PEMULIHAN SELESAI: Sistem memakai snapshot ${TARGET_TAG}!   ${RESET}"
+echo -e "${BOLD}${GREEN}================================================================${RESET}\n"

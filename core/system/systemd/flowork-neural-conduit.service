@@ -1,0 +1,16 @@
+[Unit]
+Description=Flowork OS Pattern Chat (Wallpaper-Matched Command Bar)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=DISPLAY=:0
+Environment=XDG_CURRENT_DESKTOP=Flowork
+Environment=FLOWORK_PATTERN_CHAT_UI=1
+ExecStart=/opt/floworkos/bin/flowork-neural-conduit
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target default.target

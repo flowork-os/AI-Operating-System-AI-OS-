@@ -1,0 +1,499 @@
+{
+  "format_version": 1,
+  "sources": [
+    {
+      "file": "layer.png",
+      "width": 2560,
+      "height": 1080
+    },
+    {
+      "file": "tengah (1).png",
+      "role": "main-frame only",
+      "width": 2560,
+      "height": 1080
+    }
+  ],
+  "coordinate_space": "desktop reference pixels; origin top-left",
+  "glow": {
+    "color": "#55E0FF",
+    "blur_radius_px": 11,
+    "opacity_max": 180
+  },
+  "layers": [
+    {
+      "id": "main-frame",
+      "label": "Main frame",
+      "file": "layers/main-frame.png",
+      "z_index": 0,
+      "bounds": {
+        "x": 539,
+        "y": 57,
+        "width": 1483,
+        "height": 879
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/main-frame.png",
+        "bounds": {
+          "x": 517,
+          "y": 35,
+          "width": 1527,
+          "height": 923
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 0
+    },
+    {
+      "id": "left-panel-1",
+      "label": "Left panel 1",
+      "file": "layers/left-panel-1.png",
+      "z_index": 10,
+      "bounds": {
+        "x": 58,
+        "y": 143,
+        "width": 437,
+        "height": 249
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/left-panel-1.png",
+        "bounds": {
+          "x": 36,
+          "y": 121,
+          "width": 481,
+          "height": 293
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 1
+    },
+    {
+      "id": "left-panel-2",
+      "label": "Left panel 2",
+      "file": "layers/left-panel-2.png",
+      "z_index": 11,
+      "bounds": {
+        "x": 57,
+        "y": 389,
+        "width": 417,
+        "height": 233
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/left-panel-2.png",
+        "bounds": {
+          "x": 35,
+          "y": 367,
+          "width": 461,
+          "height": 277
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 2
+    },
+    {
+      "id": "left-panel-3",
+      "label": "Left panel 3",
+      "file": "layers/left-panel-3.png",
+      "z_index": 12,
+      "bounds": {
+        "x": 58,
+        "y": 588,
+        "width": 435,
+        "height": 272
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/left-panel-3.png",
+        "bounds": {
+          "x": 36,
+          "y": 566,
+          "width": 479,
+          "height": 316
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 3
+    },
+    {
+      "id": "right-panel-1",
+      "label": "Right panel 1",
+      "file": "layers/right-panel-1.png",
+      "z_index": 20,
+      "bounds": {
+        "x": 2074,
+        "y": 73,
+        "width": 416,
+        "height": 221
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/right-panel-1.png",
+        "bounds": {
+          "x": 2052,
+          "y": 51,
+          "width": 460,
+          "height": 265
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 4
+    },
+    {
+      "id": "right-panel-2",
+      "label": "Right panel 2",
+      "file": "layers/right-panel-2.png",
+      "z_index": 21,
+      "bounds": {
+        "x": 2069,
+        "y": 296,
+        "width": 421,
+        "height": 222
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/right-panel-2.png",
+        "bounds": {
+          "x": 2047,
+          "y": 274,
+          "width": 465,
+          "height": 266
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 5
+    },
+    {
+      "id": "right-panel-3",
+      "label": "Right panel 3",
+      "file": "layers/right-panel-3.png",
+      "z_index": 22,
+      "bounds": {
+        "x": 2070,
+        "y": 488,
+        "width": 420,
+        "height": 251
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/right-panel-3.png",
+        "bounds": {
+          "x": 2048,
+          "y": 466,
+          "width": 464,
+          "height": 295
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 6
+    },
+    {
+      "id": "right-panel-4",
+      "label": "Right panel 4",
+      "file": "layers/right-panel-4.png",
+      "z_index": 23,
+      "bounds": {
+        "x": 2078,
+        "y": 723,
+        "width": 412,
+        "height": 249
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/right-panel-4.png",
+        "bounds": {
+          "x": 2056,
+          "y": 701,
+          "width": 456,
+          "height": 293
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 7
+    },
+    {
+      "id": "dock-base",
+      "label": "Dock base",
+      "file": "layers/dock-base.png",
+      "z_index": 30,
+      "bounds": {
+        "x": 818,
+        "y": 983,
+        "width": 930,
+        "height": 98
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/dock-base.png",
+        "bounds": {
+          "x": 796,
+          "y": 961,
+          "width": 974,
+          "height": 142
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 8
+    },
+    {
+      "id": "dock-key-1",
+      "label": "Dock key 1",
+      "file": "layers/dock-key-1.png",
+      "z_index": 31,
+      "bounds": {
+        "x": 873,
+        "y": 999,
+        "width": 67,
+        "height": 57
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/dock-key-1.png",
+        "bounds": {
+          "x": 851,
+          "y": 977,
+          "width": 111,
+          "height": 101
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 9
+    },
+    {
+      "id": "dock-key-2",
+      "label": "Dock key 2",
+      "file": "layers/dock-key-2.png",
+      "z_index": 32,
+      "bounds": {
+        "x": 948,
+        "y": 996,
+        "width": 56,
+        "height": 56
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/dock-key-2.png",
+        "bounds": {
+          "x": 926,
+          "y": 974,
+          "width": 100,
+          "height": 100
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 10
+    },
+    {
+      "id": "dock-key-3",
+      "label": "Dock key 3",
+      "file": "layers/dock-key-3.png",
+      "z_index": 33,
+      "bounds": {
+        "x": 1020,
+        "y": 979,
+        "width": 63,
+        "height": 69
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/dock-key-3.png",
+        "bounds": {
+          "x": 998,
+          "y": 957,
+          "width": 107,
+          "height": 113
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 11
+    },
+    {
+      "id": "dock-key-4",
+      "label": "Dock key 4",
+      "file": "layers/dock-key-4.png",
+      "z_index": 34,
+      "bounds": {
+        "x": 1083,
+        "y": 991,
+        "width": 62,
+        "height": 55
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/dock-key-4.png",
+        "bounds": {
+          "x": 1061,
+          "y": 969,
+          "width": 106,
+          "height": 99
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 12
+    },
+    {
+      "id": "dock-key-5",
+      "label": "Dock key 5",
+      "file": "layers/dock-key-5.png",
+      "z_index": 35,
+      "bounds": {
+        "x": 1158,
+        "y": 989,
+        "width": 56,
+        "height": 55
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/dock-key-5.png",
+        "bounds": {
+          "x": 1136,
+          "y": 967,
+          "width": 100,
+          "height": 99
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 13
+    },
+    {
+      "id": "dock-key-6",
+      "label": "Dock key 6",
+      "file": "layers/dock-key-6.png",
+      "z_index": 36,
+      "bounds": {
+        "x": 1230,
+        "y": 989,
+        "width": 54,
+        "height": 54
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/dock-key-6.png",
+        "bounds": {
+          "x": 1208,
+          "y": 967,
+          "width": 98,
+          "height": 98
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 14
+    },
+    {
+      "id": "dock-key-7",
+      "label": "Dock key 7",
+      "file": "layers/dock-key-7.png",
+      "z_index": 37,
+      "bounds": {
+        "x": 1301,
+        "y": 989,
+        "width": 54,
+        "height": 54
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/dock-key-7.png",
+        "bounds": {
+          "x": 1279,
+          "y": 967,
+          "width": 98,
+          "height": 98
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 15
+    },
+    {
+      "id": "dock-key-8",
+      "label": "Dock key 8",
+      "file": "layers/dock-key-8.png",
+      "z_index": 38,
+      "bounds": {
+        "x": 1370,
+        "y": 989,
+        "width": 54,
+        "height": 55
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/dock-key-8.png",
+        "bounds": {
+          "x": 1348,
+          "y": 967,
+          "width": 98,
+          "height": 99
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 16
+    },
+    {
+      "id": "dock-divider",
+      "label": "Dock divider",
+      "file": "layers/dock-divider.png",
+      "z_index": 39,
+      "bounds": {
+        "x": 1440,
+        "y": 999,
+        "width": 7,
+        "height": 42
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/dock-divider.png",
+        "bounds": {
+          "x": 1418,
+          "y": 977,
+          "width": 51,
+          "height": 86
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 17
+    },
+    {
+      "id": "dock-wide-key",
+      "label": "Dock wide key",
+      "file": "layers/dock-wide-key.png",
+      "z_index": 40,
+      "bounds": {
+        "x": 1463,
+        "y": 979,
+        "width": 279,
+        "height": 100
+      },
+      "hoverable": true,
+      "hit_test": "alpha",
+      "glow": {
+        "file": "glow/dock-wide-key.png",
+        "bounds": {
+          "x": 1441,
+          "y": 957,
+          "width": 323,
+          "height": 144
+        },
+        "trigger": "pointer-hover"
+      },
+      "hover_id": 18
+    }
+  ]
+}
