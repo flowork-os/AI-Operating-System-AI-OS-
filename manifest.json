@@ -1,15 +1,15 @@
 {
   "format_version": "1.1",
-  "generated_at": "2026-12-11T18:13:25Z",
+  "generated_at": "2026-12-11T18:26:46Z",
   "version": "1.0.0",
-  "manifest_id": "0519720ca92911803b14d5ef2ed14b8fcb050209f43b4650e5888662f72ed9a0",
+  "manifest_id": "4cb968cccc9873050efb4af16568804129c467c27cebb72ab7b7ff5dba672f09",
   "commit": "",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
   "total_files": 7450,
   "total_symlinks": 305,
-  "total_bytes": 1635613859,
+  "total_bytes": 1635618153,
   "files": {
     "core/.gitignore": {
       "sha256": "df2618da0f9344302ad17701a4fc54c1b1cd43f2cc96089a78211e53a84429f2",
@@ -5292,8 +5292,8 @@
       "target": "/opt/floworkos/iso-builder/package-assets.sh"
     },
     "core/iso-builder/build-live-iso.sh": {
-      "sha256": "99ab77fdbdb8b2f10738db54c866900a94957e80ae38e987f354b7218f350092",
-      "size": 91075,
+      "sha256": "10fcb249a450822910ab9bb8583298b140ec09e8661b5b34ae9990d1713118a3",
+      "size": 95287,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/build-live-iso.sh"
     },
@@ -42252,8 +42252,8 @@
       "target": "/etc/skel/.config/flowork/wallpaper.conf"
     },
     "skel/.config/systemd/user/flowork-motion-ambient.service": {
-      "sha256": "b6e82a96098847c0590f8841bd91c9fda858b7d15ad39493829f24aff7e12128",
-      "size": 370,
+      "sha256": "edcbc794da1019a1bd4f3e92afc8e47149b10d2356396c1b4fa68540fcb92626",
+      "size": 452,
       "mode": "664",
       "target": "/etc/skel/.config/systemd/user/flowork-motion-ambient.service"
     },
@@ -45338,7 +45338,7 @@
       "target": "/etc/skel/.config/systemd/user/flowork-volume-mrflow.service"
     },
     "skel/.config/systemd/user/default.target.wants/flowork-motion-ambient.service": {
-      "link_target": "/opt/floworkos/system/systemd/flowork-motion-ambient.service",
+      "link_target": "../flowork-motion-ambient.service",
       "target": "/etc/skel/.config/systemd/user/default.target.wants/flowork-motion-ambient.service"
     },
     "skel/.config/systemd/user/default.target.wants/flowork-android-subsystem.service": {
@@ -45430,7 +45430,7 @@
       "target": "/etc/skel/.config/systemd/user/default.target.wants/flowork-menu-autoclose.service"
     },
     "skel/.config/systemd/user/graphical-session.target.wants/flowork-motion-ambient.service": {
-      "link_target": "/opt/floworkos/system/systemd/flowork-motion-ambient.service",
+      "link_target": "../flowork-motion-ambient.service",
       "target": "/etc/skel/.config/systemd/user/graphical-session.target.wants/flowork-motion-ambient.service"
     },
     "skel/.config/systemd/user/graphical-session.target.wants/flowork-ambient-wings.service": {

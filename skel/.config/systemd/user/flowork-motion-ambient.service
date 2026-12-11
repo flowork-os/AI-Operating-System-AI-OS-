@@ -5,11 +5,14 @@ PartOf=graphical-session.target
 
 [Service]
 Type=simple
-Environment=DISPLAY=:0
+Environment=DISPLAY=:1
+Environment=WAYLAND_DISPLAY=wayland-1
+Environment=GDK_BACKEND=wayland
 Environment=XDG_CURRENT_DESKTOP=Flowork
-ExecStart=/opt/floworkos/theme/flowork-motion-ambient
+ExecStart=/opt/floworkos/bin/flowork-desktop-hub
 Restart=always
 RestartSec=3
+KillMode=process
 
 [Install]
 WantedBy=graphical-session.target default.target

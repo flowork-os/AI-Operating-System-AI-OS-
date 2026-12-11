@@ -151,7 +151,7 @@ Script mastering berada di `/opt/floworkos/iso-builder/build-live-iso.sh` (terse
 Pada versi lama, script mencoba memodifikasi `/etc/passwd` di sistem host yang berisiko merusak akun admin host (`sudo: you do not exist in the passwd database`).
 
 Pada arsitektur baru:
-- **Host Tidak Pernah Disentuh**: File asli di PC host Anda tidak diubah 1 byte pun.
+- **Database akun tidak disentuh**: File seperti `/etc/passwd`, `/etc/shadow`, dan `/etc/fstab` dibuat sebagai pseudo-file untuk ISO, bukan ditulis ke host. Proses build tetap menyinkronkan profil desktop terpilih ke `/etc/skel`, `/home/flowork`, dan unit user systemd; amankan data yang sudah ada di profil live sebelum menjalankan build.
 - **Injeksi Kustom Langsung ke SquashFS**: Script membuat file sanitasi bersih di folder sementara, lalu menggunakan parameter `-pf` (pseudo-file) milik `mksquashfs`:
   ```bash
   mksquashfs / "$SQUASHFS_FILE" \
@@ -200,6 +200,9 @@ Hasil build akan tersimpan di:
 ```text
 /home/awenkaudico/Downloads/flowork-iso-build/FloworkOS-1.0-x86_64-Sovereign-Rust.iso
 ```
+
+### 5. Jaminan Desktop Rust dan Widget
+Preflight memeriksa binary `flowork-desktop-hub`, modul widget musik/statistik/proses, serta setiap file PNG layer dan glow yang dirujuk `assets/tengah-desktop/manifest.json`. Sebelum membuat SquashFS, builder menyelaraskan unit `flowork-motion-ambient.service` ke renderer Rust dan menyiapkannya untuk profil Live serta pengguna baru. Builder juga membawa posisi widget yang tersimpan dan preferensi volume/auto-loop ke profil tersebut, tanpa menyalin path folder musik pribadi. Karena SquashFS mengambil root filesystem host, `/opt/floworkos/engine/flowork-desktop-hub` harus berisi sumber dan aset terbaru agar glass artwork, kontrol musik, CPU/RAM/GPU, dan daftar proses tersedia di ISO.
 
 ---
 
