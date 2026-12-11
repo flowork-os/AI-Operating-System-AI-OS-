@@ -1728,17 +1728,8 @@ EOF_PSEUDO
         echo "etc/systemd/user/default.target.wants/flowork-sysd.service s 777 0 0 ../flowork-sysd.service" >> "$PSEUDO_FILE"
         echo "etc/skel/.config/systemd/user/default.target.wants/flowork-sysd.service s 777 0 0 ../flowork-sysd.service" >> "$PSEUDO_FILE"
     fi
-    # Flowork Neural Conduit (Bottom Synaptic Command Bar) — Unified with Mr. Flow
-    if [ -f "${FLOWORK_ROOT}/system/systemd/flowork-neural-conduit.service" ] || [ -f "/etc/systemd/user/flowork-neural-conduit.service" ]; then
-        local _conduit_svc="${FLOWORK_ROOT}/system/systemd/flowork-neural-conduit.service"
-        [ -f "$_conduit_svc" ] || _conduit_svc="/etc/systemd/user/flowork-neural-conduit.service"
-        echo "etc/systemd/user/flowork-neural-conduit.service f 644 0 0 cat ${_conduit_svc}" >> "$PSEUDO_FILE"
-        echo "etc/xdg/systemd/user/flowork-neural-conduit.service f 644 0 0 cat ${_conduit_svc}" >> "$PSEUDO_FILE"
-        echo "etc/skel/.config/systemd/user/flowork-neural-conduit.service f 644 0 0 cat ${_conduit_svc}" >> "$PSEUDO_FILE"
-        echo "etc/systemd/user/default.target.wants/flowork-neural-conduit.service s 777 0 0 ../flowork-neural-conduit.service" >> "$PSEUDO_FILE"
-        echo "etc/skel/.config/systemd/user/default.target.wants/flowork-neural-conduit.service s 777 0 0 ../flowork-neural-conduit.service" >> "$PSEUDO_FILE"
-        echo "etc/systemd/user/graphical-session.target.wants/flowork-neural-conduit.service s 777 0 0 ../flowork-neural-conduit.service" >> "$PSEUDO_FILE"
-        echo "etc/skel/.config/systemd/user/graphical-session.target.wants/flowork-neural-conduit.service s 777 0 0 ../flowork-neural-conduit.service" >> "$PSEUDO_FILE"
+    # Keep the CLI entry point available without autostarting the desktop menu.
+    if [ -x "${FLOWORK_ROOT}/bin/flowork-neural-conduit" ]; then
         echo "usr/local/bin/flowork-neural-conduit s 777 0 0 /opt/floworkos/bin/flowork-neural-conduit" >> "$PSEUDO_FILE"
     fi
     if [ -f "${FLOWORK_ROOT}/system/systemd/flowork-voice-daemon.service" ] || [ -f "/etc/systemd/user/flowork-voice-daemon.service" ]; then

@@ -1,15 +1,15 @@
 {
   "format_version": "1.1",
-  "generated_at": "2026-12-11T03:08:34Z",
+  "generated_at": "2026-12-11T10:50:02Z",
   "version": "1.0.0",
-  "manifest_id": "0fb6bb2f33c44af3a853989d5d2166da915082098da15d5a9f1ba2a804593df4",
+  "manifest_id": "222c8628ef89d7b79bd45fd8eff6c27a36136636148768407f59713e628d2640",
   "commit": "",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
-  "total_files": 7442,
-  "total_symlinks": 309,
-  "total_bytes": 1633375215,
+  "total_files": 7420,
+  "total_symlinks": 305,
+  "total_bytes": 1632028838,
   "files": {
     "core/.gitignore": {
       "sha256": "df2618da0f9344302ad17701a4fc54c1b1cd43f2cc96089a78211e53a84429f2",
@@ -4427,12 +4427,6 @@
       "mode": "664",
       "target": "/opt/floworkos/theme/fontconfig/fonts.conf"
     },
-    "core/theme/frames/conduit_input_frame.png": {
-      "sha256": "918be3b17e3b42aded03a82d914bd54be5e6567781df178d1e0d70d840f6790b",
-      "size": 270540,
-      "mode": "664",
-      "target": "/opt/floworkos/theme/frames/conduit_input_frame.png"
-    },
     "core/bin/zstd": {
       "sha256": "7c5468b370f7c47eda07281e3437fafc568f95d10420051e3aa522709f9342c5",
       "size": 1022760,
@@ -4638,8 +4632,8 @@
       "target": "/opt/floworkos/bin/flowork-audio-mastering-rs"
     },
     "core/bin/flowork-neural-conduit": {
-      "sha256": "c0847ab044a0d0b01edce59b0db921eb2ca63089d55f35c3e4254d423ce22afa",
-      "size": 532690,
+      "sha256": "556c724a58559d8f5d666517646a8bfeaba26a6780345933efc0482cc6c44d73",
+      "size": 531333,
       "mode": "775",
       "target": "/opt/floworkos/bin/flowork-neural-conduit"
     },
@@ -5298,8 +5292,8 @@
       "target": "/opt/floworkos/iso-builder/package-assets.sh"
     },
     "core/iso-builder/build-live-iso.sh": {
-      "sha256": "8030371ec5afe5b85b5ef4cc2175040ebfefd0f8654386377bab01d2776316bd",
-      "size": 92329,
+      "sha256": "99ab77fdbdb8b2f10738db54c866900a94957e80ae38e987f354b7218f350092",
+      "size": 91075,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/build-live-iso.sh"
     },
@@ -6834,28 +6828,10 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/tengah_scene.rs"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/manifest.json": {
-      "sha256": "54e5477f43307779e323baaf3f59c6c3771f6c9342e5331897709d67189a84fc",
-      "size": 17423,
+      "sha256": "5becf3b001d225e1a500c192d5d8fe2c19dfbf27daa43c5eb9af60cccdebfe13",
+      "size": 12931,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/manifest.json"
-    },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/left-panel-3.png": {
-      "sha256": "bca0347a1b6f7a683acd42b1c973f309c43af8c9c68a23c3454598c06364c251",
-      "size": 98408,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/left-panel-3.png"
-    },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/left-panel-2.png": {
-      "sha256": "bdd588212330c102d877e1ae8a7776209b06b47f9dcc07e89d45119347e26382",
-      "size": 90351,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/left-panel-2.png"
-    },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/right-panel-2.png": {
-      "sha256": "9482d4a4c80cba0968b9ab5609c81dd4364bc58ef8d8ff2662708e2ca5c0501e",
-      "size": 105740,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/right-panel-2.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-5.png": {
       "sha256": "0ce596054abba6011da65705fe0a95766e584c1108fcb3267c34dd7d7fff41f1",
@@ -6923,12 +6899,6 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-2.png"
     },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/right-panel-1.png": {
-      "sha256": "035af588bf1e467e1ac64973f3cbd8aaa1bcb92be6e97cb728ba362cf1e3a607",
-      "size": 96784,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/right-panel-1.png"
-    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-network.png": {
       "sha256": "0fd82b289c63953437195581fda0cd6075ed19ad9eb767319f617d2cdad70a7f",
       "size": 1579,
@@ -6971,12 +6941,6 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-base.png"
     },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/right-panel-4.png": {
-      "sha256": "3bfe40e27772f395d91df2d9ce742d25053d3c1af63f1ac1c93f1e9b61f5b003",
-      "size": 100265,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/right-panel-4.png"
-    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-6.png": {
       "sha256": "6d53ea7127a35b330ed9e7e37c3da438209ab984693d5de3e0dce19b78360ff1",
       "size": 4836,
@@ -6995,29 +6959,11 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-volume.png"
     },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/left-panel-1.png": {
-      "sha256": "ae0119bd6cc9c9deacbdc5866d7b6d948873769fd1a585754196e469c282c2c9",
-      "size": 78573,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/left-panel-1.png"
-    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-7.png": {
       "sha256": "fdac7315483d63dd4be28431b05a690b1f8e06483e0a88c760b31a6749563bd2",
       "size": 2212,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-7.png"
-    },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/main-frame.png": {
-      "sha256": "e23da7acf194ef4e4baca3807b9d74b32250364944828dbdf1f49eb48205d079",
-      "size": 235055,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/main-frame.png"
-    },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/right-panel-3.png": {
-      "sha256": "d92a0decb8052abf90b467ae6829f55b68ac67652f437b687ffe1e8dfa13571b",
-      "size": 100433,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/right-panel-3.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-shutdown.png": {
       "sha256": "afb1298f5f08c55852639c67bb1fe854c6d96898db5052b8b571efd9cf534a3b",
@@ -7030,24 +6976,6 @@
       "size": 5346,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-3.png"
-    },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/left-panel-3.png": {
-      "sha256": "cdde77795624ac37ce569d75cc33fe65209043c3bb96665dc3c4622ab74395df",
-      "size": 17414,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/left-panel-3.png"
-    },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/left-panel-2.png": {
-      "sha256": "b095cc7c26ff0e63719b983069ed29249c5bce35ee78d3e2383382bcad23462f",
-      "size": 12927,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/left-panel-2.png"
-    },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/right-panel-2.png": {
-      "sha256": "846148c9e9350f0c05cbc067cb2bfc8ec589e56a9485fb5a362568173a1d75f9",
-      "size": 15400,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/right-panel-2.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-key-5.png": {
       "sha256": "ef89f4bc73b1bf2feb18962a721b12707af7304e62d156251144c4f6d0e05b6f",
@@ -7115,12 +7043,6 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-key-2.png"
     },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/right-panel-1.png": {
-      "sha256": "3a11a58863eebc832310f7130e041806f7a6e27b7a27cb581a235d88332df08f",
-      "size": 15319,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/right-panel-1.png"
-    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-network.png": {
       "sha256": "e0b1421be0b936d841051573e93a520392aead66ccdb62b3a23aa2022b92d4e2",
       "size": 1254,
@@ -7163,12 +7085,6 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-base.png"
     },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/right-panel-4.png": {
-      "sha256": "4d11461925bb47b56f077e863d3764028626d67ab9fdd93dbd0628bf4ee2d167",
-      "size": 17816,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/right-panel-4.png"
-    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-key-6.png": {
       "sha256": "7cd1f05fcf1213f0c6dfad1a328d2b2c21d47a3d6916aba693209fb46909d5f4",
       "size": 2277,
@@ -7187,29 +7103,11 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-volume.png"
     },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/left-panel-1.png": {
-      "sha256": "59749b7c913e5388297278d63cb6b73ee28ef3fd4955e901446ec4376181a237",
-      "size": 13743,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/left-panel-1.png"
-    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-7.png": {
       "sha256": "becc31383a0d2134feaf4138fe1732ee8227b0973aafbe457d791855d85244d7",
       "size": 1565,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-7.png"
-    },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/main-frame.png": {
-      "sha256": "782f6e286c9e8aad3683cd5214fedcc44b3e22a26300bec955bb8ac2effe4b5f",
-      "size": 51576,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/main-frame.png"
-    },
-    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/right-panel-3.png": {
-      "sha256": "05313141fa6354a2679c293b708c77c1621e99a9b8bdf644091fbc52a31a226a",
-      "size": 15797,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/right-panel-3.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-shutdown.png": {
       "sha256": "9217df2df235763714d069130659d85e9197e47f24e24540f8ae94f521e5f63c",
@@ -18059,12 +17957,6 @@
       "mode": "664",
       "target": "/opt/floworkos/system/systemd-user/flowork-voice-daemon.service"
     },
-    "core/system/systemd-user/flowork-neural-conduit.service": {
-      "sha256": "7dd3dedb895a6691145a7eb38bc2b43d2fbe059970c0c7d35f0f0b65c8bf291b",
-      "size": 402,
-      "mode": "664",
-      "target": "/opt/floworkos/system/systemd-user/flowork-neural-conduit.service"
-    },
     "core/system/systemd-user/flowork-active-triggers.service": {
       "sha256": "c7d0d251f0d081e966ac6eeb5d241ce6d7717030849971c7df31a8d8b7eb8470",
       "size": 255,
@@ -18358,12 +18250,6 @@
       "size": 337,
       "mode": "664",
       "target": "/opt/floworkos/system/systemd/flowork-voice-daemon.service"
-    },
-    "core/system/systemd/flowork-neural-conduit.service": {
-      "sha256": "7dd3dedb895a6691145a7eb38bc2b43d2fbe059970c0c7d35f0f0b65c8bf291b",
-      "size": 402,
-      "mode": "664",
-      "target": "/opt/floworkos/system/systemd/flowork-neural-conduit.service"
     },
     "core/system/systemd/flowork-adshield-update.timer": {
       "sha256": "283b4a6c85f26719e06b7e61f18fca6f86be32ec5454964c2885e432e421c913",
@@ -42299,12 +42185,6 @@
       "mode": "664",
       "target": "/etc/skel/.config/systemd/user/flowork-voice-daemon.service"
     },
-    "skel/.config/systemd/user/flowork-neural-conduit.service": {
-      "sha256": "516869659cf05b0915c512474baa42e1a69303f7848a78b034ac7b3c57ce8592",
-      "size": 364,
-      "mode": "664",
-      "target": "/etc/skel/.config/systemd/user/flowork-neural-conduit.service"
-    },
     "skel/.config/systemd/user/flowork-wm.service": {
       "sha256": "1cbbe35ef7cf91f4886b74a0c84c83abc8850e9d4e8aae421d0ab7f1c816e0cd",
       "size": 367,
@@ -42382,12 +42262,6 @@
       "size": 234,
       "mode": "664",
       "target": "/etc/skel/.config/autostart/flowork-diskcraft-sentinel.desktop"
-    },
-    "skel/.config/autostart/flowork-neural-conduit.desktop": {
-      "sha256": "04d00547aa9d03e45756281316821cd5003b02723f9ac3829ae04ad34c289caa",
-      "size": 347,
-      "mode": "664",
-      "target": "/etc/skel/.config/autostart/flowork-neural-conduit.desktop"
     },
     "skel/.config/autostart/flowork-digital-clock-hud.desktop": {
       "sha256": "7e59dfa5a39b8a160c720e12253e16571abba9b003f3f96e9ff534e71d94760c",
@@ -43925,12 +43799,6 @@
       "mode": "664",
       "target": "/etc/systemd/user/flowork-voice-daemon.service"
     },
-    "system/systemd-user/flowork-neural-conduit.service": {
-      "sha256": "516869659cf05b0915c512474baa42e1a69303f7848a78b034ac7b3c57ce8592",
-      "size": 364,
-      "mode": "664",
-      "target": "/etc/systemd/user/flowork-neural-conduit.service"
-    },
     "system/systemd-user/flowork-active-triggers.service": {
       "sha256": "c7d0d251f0d081e966ac6eeb5d241ce6d7717030849971c7df31a8d8b7eb8470",
       "size": 255,
@@ -44292,8 +44160,8 @@
       "target": "/opt/floworkos/iso-builder/package-assets.sh"
     },
     "iso-builder/build-live-iso.sh": {
-      "sha256": "8030371ec5afe5b85b5ef4cc2175040ebfefd0f8654386377bab01d2776316bd",
-      "size": 92329,
+      "sha256": "99ab77fdbdb8b2f10738db54c866900a94957e80ae38e987f354b7218f350092",
+      "size": 91075,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/build-live-iso.sh"
     },
@@ -45253,10 +45121,6 @@
       "link_target": "../flowork-voice-daemon.service",
       "target": "/opt/floworkos/system/systemd-user/default.target.wants/flowork-voice-daemon.service"
     },
-    "core/system/systemd-user/default.target.wants/flowork-neural-conduit.service": {
-      "link_target": "../flowork-neural-conduit.service",
-      "target": "/opt/floworkos/system/systemd-user/default.target.wants/flowork-neural-conduit.service"
-    },
     "core/system/systemd-user/default.target.wants/flowork-active-triggers.service": {
       "link_target": "../flowork-active-triggers.service",
       "target": "/opt/floworkos/system/systemd-user/default.target.wants/flowork-active-triggers.service"
@@ -45264,10 +45128,6 @@
     "core/system/systemd-user/default.target.wants/flowork-click-fx.service": {
       "link_target": "../flowork-click-fx.service",
       "target": "/opt/floworkos/system/systemd-user/default.target.wants/flowork-click-fx.service"
-    },
-    "core/system/systemd-user/graphical-session.target.wants/flowork-neural-conduit.service": {
-      "link_target": "../flowork-neural-conduit.service",
-      "target": "/opt/floworkos/system/systemd-user/graphical-session.target.wants/flowork-neural-conduit.service"
     },
     "core/system/triger/promps": {
       "link_target": "/opt/floworkos/system/system_promp/promps",
@@ -45885,10 +45745,6 @@
       "link_target": "../flowork-voice-daemon.service",
       "target": "/etc/systemd/user/default.target.wants/flowork-voice-daemon.service"
     },
-    "system/systemd-user/default.target.wants/flowork-neural-conduit.service": {
-      "link_target": "../flowork-neural-conduit.service",
-      "target": "/etc/systemd/user/default.target.wants/flowork-neural-conduit.service"
-    },
     "system/systemd-user/default.target.wants/flowork-active-triggers.service": {
       "link_target": "../flowork-active-triggers.service",
       "target": "/etc/systemd/user/default.target.wants/flowork-active-triggers.service"
@@ -45896,10 +45752,6 @@
     "system/systemd-user/default.target.wants/flowork-click-fx.service": {
       "link_target": "../flowork-click-fx.service",
       "target": "/etc/systemd/user/default.target.wants/flowork-click-fx.service"
-    },
-    "system/systemd-user/graphical-session.target.wants/flowork-neural-conduit.service": {
-      "link_target": "../flowork-neural-conduit.service",
-      "target": "/etc/systemd/user/graphical-session.target.wants/flowork-neural-conduit.service"
     }
   }
 }
