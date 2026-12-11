@@ -1,15 +1,15 @@
 {
   "format_version": "1.1",
-  "generated_at": "2026-12-11T02:19:34Z",
+  "generated_at": "2026-12-11T03:00:51Z",
   "version": "1.0.0",
-  "manifest_id": "b1cf472b2bf20749a8f9a8d61f43f3d3f8d168267d1000d032730e8e32db2a13",
+  "manifest_id": "f8de5e91fc55be55be7afb21e522e4ae1980ba173fbabd757e39cb68e666ff63",
   "commit": "",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
-  "total_files": 7417,
+  "total_files": 7443,
   "total_symlinks": 309,
-  "total_bytes": 1633324250,
+  "total_bytes": 1633384083,
   "files": {
     "core/.gitignore": {
       "sha256": "df2618da0f9344302ad17701a4fc54c1b1cd43f2cc96089a78211e53a84429f2",
@@ -6810,14 +6810,14 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/Cargo.toml"
     },
     "core/engine/flowork-desktop-hub/src/desktop_scene.rs": {
-      "sha256": "af7a6e06dc55d8223ac45ded14509f5220e5fb1332a517b713ba8e2c4eaad752",
-      "size": 8599,
+      "sha256": "56d4e71fa91e2b3b45ad190ac2f915151d607132f11f737a92d45f054e8e2301",
+      "size": 8610,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/desktop_scene.rs"
     },
     "core/engine/flowork-desktop-hub/src/main.rs": {
-      "sha256": "e9f661e76dfd7508342e1ee72e75db62fb7e3334df614763c1836566babbafb5",
-      "size": 13867,
+      "sha256": "5763b6f1f6b6b98fc31dc0518600f7f6a320cc9351835d83cedf2744ead8f461",
+      "size": 22149,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/main.rs"
     },
@@ -6834,14 +6834,14 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/network_status.rs"
     },
     "core/engine/flowork-desktop-hub/src/tengah_scene.rs": {
-      "sha256": "524bdaabcdf4e03206aa45aa5493a6185b20051bdf362138d7c8914103c9d81b",
-      "size": 11992,
+      "sha256": "d8145898013ef249d2088803cdb4bd8f7ca86703d3b1f5d631478aa6170cf490",
+      "size": 13979,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/tengah_scene.rs"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/manifest.json": {
-      "sha256": "d2bd2a03bcaaeb9b8e57a4e0681885ae3757749202932934823298bfe736e418",
-      "size": 10478,
+      "sha256": "54e5477f43307779e323baaf3f59c6c3771f6c9342e5331897709d67189a84fc",
+      "size": 17423,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/manifest.json"
     },
@@ -6869,6 +6869,36 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-5.png"
     },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-5.png": {
+      "sha256": "ef9ef6fcf5952355f2151b0143249b726388bc45e0fa79a848c9dc7da65e1dfc",
+      "size": 1528,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-5.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-4.png": {
+      "sha256": "1eaec9ca2cb51326ebb1fea56108e5be6c76b3414eb66c30adc0f904e060e71c",
+      "size": 1828,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-4.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-6.png": {
+      "sha256": "0218bfb9fe3ee65fc600faef1c0ac41c6e9bba2ad0a2d38bc225c36185feff8a",
+      "size": 1863,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-6.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-2.png": {
+      "sha256": "e3fa8376b504fbce2a181392f7c0d9016fd3a0bfa3ac6dd89f561d33d684ec13",
+      "size": 2596,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-2.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-8.png": {
+      "sha256": "01765848188f9d419ce8a8421bdcce65d3e82e256f48ea30d2fb8b9d30c917ea",
+      "size": 1707,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-8.png"
+    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-1.png": {
       "sha256": "c6eeb82988e33f0991b4504433ed51cba68e1a8671a1805e6db09202e577396a",
       "size": 5410,
@@ -6887,6 +6917,12 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-divider.png"
     },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-timer.png": {
+      "sha256": "94a89e649294b5dcfdbfe34d64deb6ed1710db0da2962e0ca832a817e2922f0a",
+      "size": 1874,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-timer.png"
+    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-2.png": {
       "sha256": "3e64d6bb2552d8c06875bea6fb334c00e64d2bce542eac461439495a79b24b48",
       "size": 5302,
@@ -6899,11 +6935,29 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/right-panel-1.png"
     },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-network.png": {
+      "sha256": "0fd82b289c63953437195581fda0cd6075ed19ad9eb767319f617d2cdad70a7f",
+      "size": 1579,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-network.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-3.png": {
+      "sha256": "089c41425d1167b3e44c595c757ce7c37f2cade6f3c5a305e5f63b987fa07e3a",
+      "size": 1737,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-3.png"
+    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-7.png": {
       "sha256": "5671f14ca21ef75d9598802a3aeb1fe94aa5b5ef921e41259471888dccaeb917",
       "size": 4905,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-7.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-1.png": {
+      "sha256": "2bd492c8e26757b73df5c7ec26239dae81a80c9c46eb390891658b3e8d249f50",
+      "size": 2064,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-1.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-4.png": {
       "sha256": "e65e3fa1cba28c39810738980e2b1d0f8df6885811b0b9470f77884cbee8ce68",
@@ -6912,8 +6966,8 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-4.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-wide-key.png": {
-      "sha256": "8468f4c7f4e3489a58a1570ba324cdcb7961f5ec7f782917205df657aa4fe8f5",
-      "size": 17130,
+      "sha256": "7341b9d58b6ecf15c2cdfb982e66c903c09c6e199837ae35dd8c87f3ea85236b",
+      "size": 17889,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-wide-key.png"
     },
@@ -6935,11 +6989,29 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-6.png"
     },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-restart.png": {
+      "sha256": "05581b362e6dc06e37c074f373864642283559124a53f2749e79f5f09b0816d9",
+      "size": 1626,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-restart.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-volume.png": {
+      "sha256": "ee96923f6a0d58bb10837b6c24763efd1cf9b268d4373786a62e7e707006780d",
+      "size": 1131,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-volume.png"
+    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/left-panel-1.png": {
       "sha256": "ae0119bd6cc9c9deacbdc5866d7b6d948873769fd1a585754196e469c282c2c9",
       "size": 78573,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/left-panel-1.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-7.png": {
+      "sha256": "fdac7315483d63dd4be28431b05a690b1f8e06483e0a88c760b31a6749563bd2",
+      "size": 2212,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-icon-7.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/main-frame.png": {
       "sha256": "e23da7acf194ef4e4baca3807b9d74b32250364944828dbdf1f49eb48205d079",
@@ -6952,6 +7024,12 @@
       "size": 100433,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/right-panel-3.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-shutdown.png": {
+      "sha256": "afb1298f5f08c55852639c67bb1fe854c6d96898db5052b8b571efd9cf534a3b",
+      "size": 1593,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-menu-shutdown.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/layers/dock-key-3.png": {
       "sha256": "663485968f985c0eafd44e0b50450957857a2929de3a96af22bf70d0ffbdb33c",
@@ -6983,6 +7061,36 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-key-5.png"
     },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-5.png": {
+      "sha256": "6853e9cc82af1832338721eb9d06bf073bade8c2c71e6bc21951b51c9d93f0d8",
+      "size": 1531,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-5.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-4.png": {
+      "sha256": "480732715e56fd7e909b3f0db0242fc8d0dad8ab53b8f4dfd32747197b2c019c",
+      "size": 1486,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-4.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-6.png": {
+      "sha256": "606df7446189023c0cb429d6c0977b68534080e97d14a50bcd3ae70dfe09dada",
+      "size": 1475,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-6.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-2.png": {
+      "sha256": "43d05224197535f317a9a9c43e9d7a934bd09e85f006cc82e4e64353c55e0d56",
+      "size": 1389,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-2.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-8.png": {
+      "sha256": "7e9287ba3db30a5700c6d0675d52f0ef208f545520425286496ff9e6c9ad6ed6",
+      "size": 1295,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-8.png"
+    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-key-1.png": {
       "sha256": "51abfc3ac36ebe024412f9d2fc7f9ea826aab7b161bdf10a3ffca0674cc20e36",
       "size": 2466,
@@ -7001,6 +7109,12 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-divider.png"
     },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-timer.png": {
+      "sha256": "a9f82ddec42a99d83f589d8e1eb8341d4a35d03727f1e2c88dbda30b44898935",
+      "size": 1396,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-timer.png"
+    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-key-2.png": {
       "sha256": "00913a164c6f0e5793b9499461199ba7ecd1d2438daf11195f14b83ff3030661",
       "size": 2382,
@@ -7013,11 +7127,29 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/right-panel-1.png"
     },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-network.png": {
+      "sha256": "e0b1421be0b936d841051573e93a520392aead66ccdb62b3a23aa2022b92d4e2",
+      "size": 1254,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-network.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-3.png": {
+      "sha256": "413f055f464d0d418b1e12bf287a035b09907f1a393229c58ec3d506d6fc0f4d",
+      "size": 1312,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-3.png"
+    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-key-7.png": {
       "sha256": "5134b96635615d40de417eb82d979f9b06ee6badf0ac02bf62aee9e76727acea",
       "size": 2300,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-key-7.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-1.png": {
+      "sha256": "3ab3913de9acc3fcecbe89a288e83c67f3be9d9639910ba8a693d54808b636f9",
+      "size": 1386,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-1.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-key-4.png": {
       "sha256": "9a25f65b5ebc08169fc5cb0208f4fd5671677e7eb93678c7ab2c3f6dd6f3ad43",
@@ -7049,11 +7181,29 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-key-6.png"
     },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-restart.png": {
+      "sha256": "774daeea5dad6d62914f527dcbca192d69ee37d79b2a9c2e84e35854ca6ab126",
+      "size": 1508,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-restart.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-volume.png": {
+      "sha256": "419f2dd00edbec9dfb6057871ec26da9f280abae730c68bcb5ba625300b4c7ca",
+      "size": 1197,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-volume.png"
+    },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/left-panel-1.png": {
       "sha256": "59749b7c913e5388297278d63cb6b73ee28ef3fd4955e901446ec4376181a237",
       "size": 13743,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/left-panel-1.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-7.png": {
+      "sha256": "becc31383a0d2134feaf4138fe1732ee8227b0973aafbe457d791855d85244d7",
+      "size": 1565,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-icon-7.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/main-frame.png": {
       "sha256": "782f6e286c9e8aad3683cd5214fedcc44b3e22a26300bec955bb8ac2effe4b5f",
@@ -7066,6 +7216,12 @@
       "size": 15797,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/right-panel-3.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-shutdown.png": {
+      "sha256": "9217df2df235763714d069130659d85e9197e47f24e24540f8ae94f521e5f63c",
+      "size": 1370,
+      "mode": "664",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-menu-shutdown.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/glow/dock-key-3.png": {
       "sha256": "4df7fb4046d1338579fcc12afef07ec4b016843eed6cc2d178e68f62290119b7",
@@ -17610,8 +17766,8 @@
       "target": "/opt/floworkos/system/bin/fl-edit"
     },
     "core/system/bin/flowork-power-menu": {
-      "sha256": "6dcc101405b95febee7e7a788bcd27d41b05841b671334b31007713ef1d49df0",
-      "size": 616,
+      "sha256": "5c1c148fd55444f826c218506abef59926b9862325b36395dec20a3273d7b4f1",
+      "size": 963,
       "mode": "775",
       "target": "/opt/floworkos/system/bin/flowork-power-menu"
     },

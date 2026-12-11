@@ -1,24 +1,30 @@
 #!/usr/bin/env bash
-# ⚡ Flowork Sovereign OS — Modern Power & Session Menu
+# Flowork dock power, timer, audio, and network menu.
+set -euo pipefail
 
-OPTIONS="🔒  Lock Screen\n💤  Suspend / Sleep\n🔄  Restart System\n⏻  Power Off\n🚪  Logout Session"
+if [ "$#" -gt 0 ]; then
+  case "$1" in
+    timer) exec /opt/floworkos/bin/flowork-shutdown-timer ;;
+    shutdown) exec systemctl poweroff ;;
+    restart) exec systemctl reboot ;;
+    volume) exec pavucontrol ;;
+    network) exec nm-connection-editor ;;
+    *) printf 'Unknown power-menu action: %s\n' "$1" >&2; exit 2 ;;
+  esac
+fi
 
-CHOICE=$(echo -e "$OPTIONS" | rofi -dmenu -theme /opt/floworkos/theme/spotlight.rasi -p "⚡ Flowork Power" -selected-row 0)
+CHOICE=$(printf '%s\n' \
+  "🕒  A. Shutdown Timer" \
+  "⏻  B. Shutdown" \
+  "↻  C. Restart" \
+  "🔊  D. Volume" \
+  "⌁  E. Wi-Fi & Network" \
+  | rofi -dmenu -theme /opt/floworkos/theme/spotlight.rasi -p "Flowork Settings & Power" -selected-row 0)
 
 case "$CHOICE" in
-  *"Lock Screen"*)
-    xflock4 || loginctl lock-session
-    ;;
-  *"Suspend"*)
-    systemctl suspend
-    ;;
-  *"Restart"*)
-    systemctl reboot
-    ;;
-  *"Power Off"*)
-    systemctl poweroff
-    ;;
-  *"Logout"*)
-    loginctl terminate-session "${XDG_SESSION_ID:-self}"
-    ;;
+  *"A. Shutdown Timer"*) exec /opt/floworkos/bin/flowork-shutdown-timer ;;
+  *"B. Shutdown"*) exec systemctl poweroff ;;
+  *"C. Restart"*) exec systemctl reboot ;;
+  *"D. Volume"*) exec pavucontrol ;;
+  *"E. Wi-Fi & Network"*) exec nm-connection-editor ;;
 esac

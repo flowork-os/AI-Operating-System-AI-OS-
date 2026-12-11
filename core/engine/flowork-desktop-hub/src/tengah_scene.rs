@@ -278,13 +278,55 @@ pub(crate) unsafe fn draw_layers(cr: *mut c_void, hovered_layer: Option<usize>) 
             layer.glow_bounds.y as f64,
         );
         cairo_paint(cr);
+        if let Some(label) = dock_label(layer.hover_id) {
+            let center_x = layer.bounds.x as f64 + layer.bounds.width as f64 * 0.5;
+            let label_y = layer.bounds.y as f64 - 17.0;
+            crate::desktop_scene::draw_centered_text(
+                cr,
+                label,
+                center_x + 1.0,
+                label_y + 1.0,
+                15.0,
+                (0.04, 0.12, 0.18, 0.95),
+                true,
+            );
+            crate::desktop_scene::draw_centered_text(
+                cr,
+                label,
+                center_x,
+                label_y,
+                15.0,
+                (0.84, 0.97, 1.0, 1.0),
+                true,
+            );
+        }
     }
     cairo_restore(cr);
 }
 
+fn dock_label(hover_id: usize) -> Option<&'static str> {
+    match hover_id {
+        9 => Some("Screenshot"),
+        10 => Some("Pisah Vokal & Musik"),
+        11 => Some("Percepat ke 59 Detik"),
+        12 => Some("Mastering Vokal + Bas"),
+        13 => Some("Pisah Playlist Musik/Video"),
+        14 => Some("Video Musik 4K"),
+        15 => Some("Cover Generator"),
+        16 => Some("F-Cleaner"),
+        18 => Some("Menu Daya & Jaringan"),
+        19 => Some("Shutdown Timer"),
+        20 => Some("Shutdown"),
+        21 => Some("Restart"),
+        22 => Some("Volume"),
+        23 => Some("Wi-Fi & Jaringan"),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{hover_target_in_layers, layer_input_rectangles, Bounds, Layer};
+    use super::{dock_label, hover_target_in_layers, layer_input_rectangles, Bounds, Layer};
 
     fn test_layer(hover_id: usize, z_index: i32, bounds: Bounds, alpha: Vec<u8>) -> Layer {
         Layer {
@@ -393,5 +435,19 @@ mod tests {
             .any(|(x, y, width, height)| {
                 *x <= 12 && *y <= 12 && *x + *width > 12 && *y + *height > 12
             }));
+    }
+
+    #[test]
+    fn dock_labels_are_only_defined_for_app_icons() {
+        assert_eq!(dock_label(9), Some("Screenshot"));
+        assert_eq!(dock_label(16), Some("F-Cleaner"));
+        assert_eq!(dock_label(18), Some("Menu Daya & Jaringan"));
+        assert_eq!(dock_label(19), Some("Shutdown Timer"));
+        assert_eq!(dock_label(20), Some("Shutdown"));
+        assert_eq!(dock_label(21), Some("Restart"));
+        assert_eq!(dock_label(22), Some("Volume"));
+        assert_eq!(dock_label(23), Some("Wi-Fi & Jaringan"));
+        assert_eq!(dock_label(8), None);
+        assert_eq!(dock_label(17), None);
     }
 }

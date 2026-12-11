@@ -260,7 +260,7 @@ unsafe fn draw_text(
     cairo_new_path(cr);
 }
 
-unsafe fn draw_centered_text(
+pub(crate) unsafe fn draw_centered_text(
     cr: *mut c_void,
     value: &str,
     center_x: f64,

@@ -7,11 +7,54 @@ mod tengah_scene;
 
 use ffi::*;
 use network_status::NetworkMetrics;
-use std::ffi::{c_char, c_int, c_void, CStr, CString};
+use std::ffi::{c_char, c_int, c_void, CStr, CString, OsString};
+use std::os::unix::ffi::OsStringExt;
+use std::process::Command;
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::OnceLock;
+use std::thread;
+
+const FLOWORK_LAUNCHER: &str = "/opt/floworkos/bin/flowork-launch";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DockAction {
+    Screenshot,
+    SplitVocals,
+    SpeedTo59Seconds,
+    VocalBassMastering,
+    SplitPlaylist,
+    RenderMusicVideo,
+    CoverGenerator,
+    Cleaner,
+    PowerMenu,
+    ShutdownTimer,
+    Shutdown,
+    Restart,
+    Volume,
+    Network,
+}
+
+fn dock_action_for_layer(hover_id: usize) -> Option<DockAction> {
+    match hover_id {
+        9 => Some(DockAction::Screenshot),
+        10 => Some(DockAction::SplitVocals),
+        11 => Some(DockAction::SpeedTo59Seconds),
+        12 => Some(DockAction::VocalBassMastering),
+        13 => Some(DockAction::SplitPlaylist),
+        14 => Some(DockAction::RenderMusicVideo),
+        15 => Some(DockAction::CoverGenerator),
+        16 => Some(DockAction::Cleaner),
+        18 => Some(DockAction::PowerMenu),
+        19 => Some(DockAction::ShutdownTimer),
+        20 => Some(DockAction::Shutdown),
+        21 => Some(DockAction::Restart),
+        22 => Some(DockAction::Volume),
+        23 => Some(DockAction::Network),
+        _ => None,
+    }
+}
 
 struct DesktopState {
     screen_w: i32,
@@ -96,6 +139,158 @@ unsafe extern "C" fn on_pointer_leave(
         gtk_widget_queue_draw(widget);
     }
     1
+}
+
+unsafe extern "C" fn on_pointer_button_press(
+    _widget: *mut c_void,
+    event: *mut GdkEventButton,
+    _data: *mut c_void,
+) -> c_int {
+    if event.is_null() || GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let event = *event;
+    if event.button != 1 {
+        return 0;
+    }
+    let (x, y) = pointer_event_coordinates(event.x, event.y, event.x_root, event.y_root);
+    let state = &*GLOBAL_STATE;
+    if let Some(action) = tengah_scene::hover_target(x, y, state.screen_w, state.screen_h)
+        .and_then(dock_action_for_layer)
+    {
+        launch_dock_action(action);
+        return 1;
+    }
+    0
+}
+
+fn launch_dock_action(action: DockAction) {
+    match action {
+        DockAction::Screenshot => launch_dock_tool(
+            "flowork-screenshot",
+            &[
+                OsString::from("--niri"),
+                OsString::from("--ignore-launch-click"),
+            ],
+        ),
+        DockAction::SplitVocals => launch_audio_transformer("split-stem"),
+        DockAction::SpeedTo59Seconds => launch_audio_transformer("speed-59s"),
+        DockAction::VocalBassMastering => launch_dock_tool("flowork-audio-mastering-rs", &[]),
+        DockAction::SplitPlaylist => launch_dock_tool("flowork-track-split", &[]),
+        DockAction::RenderMusicVideo => launch_music_video_picker(),
+        DockAction::CoverGenerator => launch_dock_tool("flowork-suno-cover", &[]),
+        DockAction::Cleaner => launch_dock_tool("flowork-nitro-purge-run", &[]),
+        DockAction::PowerMenu => launch_dock_tool("flowork-power-menu", &[]),
+        DockAction::ShutdownTimer => launch_power_menu_item("timer"),
+        DockAction::Shutdown => launch_power_menu_item("shutdown"),
+        DockAction::Restart => launch_power_menu_item("restart"),
+        DockAction::Volume => launch_power_menu_item("volume"),
+        DockAction::Network => launch_power_menu_item("network"),
+    }
+}
+
+fn launch_power_menu_item(item: &str) {
+    launch_dock_tool("flowork-power-menu", &[OsString::from(item)]);
+}
+
+fn launch_dock_tool(tool: &str, arguments: &[OsString]) {
+    let mut command = Command::new(FLOWORK_LAUNCHER);
+    command.arg(tool).args(arguments);
+    if let Err(error) = command.spawn() {
+        report_dock_error(&format!("Could not launch {tool}: {error}"));
+    }
+}
+
+fn launch_audio_transformer(action: &'static str) {
+    spawn_dock_worker("flowork-audio-action", move || {
+        let selected = match choose_file(
+            "Pilih file audio",
+            "Audio | *.wav *.mp3 *.flac *.m4a *.aac *.ogg *.opus *.mp4 *.mkv *.webm",
+        ) {
+            Ok(Some(path)) => path,
+            Ok(None) => return,
+            Err(error) => {
+                report_dock_error(&error);
+                return;
+            }
+        };
+        let arguments = [OsString::from(action), selected];
+        launch_dock_tool("flowork-transformer", &arguments);
+    });
+}
+
+fn launch_music_video_picker() {
+    spawn_dock_worker("flowork-music-video-picker", || {
+        let audio = match choose_file(
+            "Pilih musik untuk video",
+            "Audio | *.wav *.mp3 *.flac *.m4a *.aac *.ogg *.opus",
+        ) {
+            Ok(Some(path)) => path,
+            Ok(None) => return,
+            Err(error) => {
+                report_dock_error(&error);
+                return;
+            }
+        };
+        let image = match choose_file(
+            "Pilih gambar untuk video",
+            "Images | *.png *.jpg *.jpeg *.webp *.bmp *.tiff *.tif",
+        ) {
+            Ok(Some(path)) => path,
+            Ok(None) => return,
+            Err(error) => {
+                report_dock_error(&error);
+                return;
+            }
+        };
+        let arguments = [
+            OsString::from("--audio"),
+            audio,
+            OsString::from("--image"),
+            image,
+        ];
+        launch_dock_tool("flowork-render-4k", &arguments);
+    });
+}
+
+fn spawn_dock_worker(name: &str, worker: impl FnOnce() + Send + 'static) {
+    if let Err(error) = thread::Builder::new().name(name.to_owned()).spawn(worker) {
+        report_dock_error(&format!("Could not start dock action: {error}"));
+    }
+}
+
+fn choose_file(title: &str, filter: &str) -> Result<Option<OsString>, String> {
+    let output = Command::new("zenity")
+        .arg("--file-selection")
+        .arg(format!("--title={title}"))
+        .arg(format!("--file-filter={filter}"))
+        .arg("--file-filter=All files | *")
+        .output()
+        .map_err(|error| format!("Could not open file picker: {error}"))?;
+    if output.status.success() {
+        let mut path = output.stdout;
+        if path.last() == Some(&b'\n') {
+            path.pop();
+        }
+        if path.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(OsString::from_vec(path)))
+    } else if output.status.code() == Some(1) {
+        Ok(None)
+    } else {
+        Err(format!("File picker exited with status {}.", output.status))
+    }
+}
+
+fn report_dock_error(message: &str) {
+    eprintln!("Flowork desktop dock: {message}");
+    if let Err(error) = Command::new("notify-send")
+        .args(["Flowork Desktop", message])
+        .spawn()
+    {
+        eprintln!("Could not show dock error notification: {error}");
+    }
 }
 
 unsafe fn configure_desktop_overlay_input_region(
@@ -364,7 +559,10 @@ fn main() {
             ptr::null_mut(),
             0,
         );
-        gtk_widget_add_events(window, GDK_POINTER_MOTION_MASK | GDK_LEAVE_NOTIFY_MASK);
+        gtk_widget_add_events(
+            window,
+            GDK_POINTER_MOTION_MASK | GDK_LEAVE_NOTIFY_MASK | GDK_BUTTON_PRESS_MASK,
+        );
         let motion_signal = CString::new("motion-notify-event").expect("signal name is valid");
         g_signal_connect_data(
             window,
@@ -383,13 +581,57 @@ fn main() {
             ptr::null_mut(),
             0,
         );
+        let button_signal = CString::new("button-press-event").expect("signal name is valid");
+        g_signal_connect_data(
+            window,
+            button_signal.as_ptr(),
+            Some(std::mem::transmute(on_pointer_button_press as *const ())),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            0,
+        );
 
         gtk_widget_show_all(window);
         if let Some(state) = GLOBAL_STATE.as_mut() {
             state.input_region_initialized =
                 configure_desktop_overlay_input_region(window, screen_w, screen_h);
         }
+
         g_timeout_add(1000, Some(on_refresh), window);
         gtk_main();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{dock_action_for_layer, DockAction};
+
+    #[test]
+    fn dock_action_mapping_matches_the_nine_icons() {
+        assert_eq!(dock_action_for_layer(9), Some(DockAction::Screenshot));
+        assert_eq!(dock_action_for_layer(10), Some(DockAction::SplitVocals));
+        assert_eq!(
+            dock_action_for_layer(11),
+            Some(DockAction::SpeedTo59Seconds)
+        );
+        assert_eq!(
+            dock_action_for_layer(12),
+            Some(DockAction::VocalBassMastering)
+        );
+        assert_eq!(dock_action_for_layer(13), Some(DockAction::SplitPlaylist));
+        assert_eq!(
+            dock_action_for_layer(14),
+            Some(DockAction::RenderMusicVideo)
+        );
+        assert_eq!(dock_action_for_layer(15), Some(DockAction::CoverGenerator));
+        assert_eq!(dock_action_for_layer(16), Some(DockAction::Cleaner));
+        assert_eq!(dock_action_for_layer(18), Some(DockAction::PowerMenu));
+        assert_eq!(dock_action_for_layer(19), Some(DockAction::ShutdownTimer));
+        assert_eq!(dock_action_for_layer(20), Some(DockAction::Shutdown));
+        assert_eq!(dock_action_for_layer(21), Some(DockAction::Restart));
+        assert_eq!(dock_action_for_layer(22), Some(DockAction::Volume));
+        assert_eq!(dock_action_for_layer(23), Some(DockAction::Network));
+        assert_eq!(dock_action_for_layer(8), None);
+        assert_eq!(dock_action_for_layer(17), None);
     }
 }
