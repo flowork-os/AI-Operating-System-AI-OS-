@@ -283,31 +283,6 @@
       "hover_id": 40
     },
     {
-      "id": "widget-panel-10",
-      "label": "Widget panel 10",
-      "file": "layers/widget-panel-10.png",
-      "z_index": 10,
-      "bounds": {
-        "x": 1726,
-        "y": 698,
-        "width": 291,
-        "height": 173
-      },
-      "hoverable": true,
-      "hit_test": "alpha",
-      "glow": {
-        "file": "glow/widget-panel-10.png",
-        "bounds": {
-          "x": 1704,
-          "y": 676,
-          "width": 335,
-          "height": 217
-        },
-        "trigger": "pointer-hover"
-      },
-      "hover_id": 41
-    },
-    {
       "id": "widget-panel-11",
       "label": "Widget panel 11",
       "file": "layers/widget-panel-11.png",

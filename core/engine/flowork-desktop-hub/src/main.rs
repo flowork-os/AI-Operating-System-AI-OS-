@@ -1,11 +1,19 @@
 #![allow(non_camel_case_types)]
 
+mod crypto_prices_widget;
 mod desktop_scene;
+mod digital_clock_widget;
 mod ffi;
+mod focus_timer_widget;
+mod folder_shortcuts_widget;
+mod github_trending_widget;
 mod music_widget;
+mod network_widget;
+mod storage_widget;
 mod system_stats_widget;
 mod tengah_scene;
 mod top_process_widget;
+mod weather_widget;
 mod widget_geometry;
 
 use ffi::*;
@@ -61,6 +69,14 @@ struct DesktopState {
     screen_w: i32,
     screen_h: i32,
     hovered_tengah_layer: Option<usize>,
+    crypto_prices_widget: crypto_prices_widget::CryptoPricesWidget,
+    network_widget: network_widget::NetworkWidget,
+    focus_timer_widget: focus_timer_widget::FocusTimerWidget,
+    weather_widget: weather_widget::WeatherWidget,
+    storage_widget: storage_widget::StorageWidget,
+    digital_clock_widget: digital_clock_widget::DigitalClockWidget,
+    folder_shortcuts_widget: folder_shortcuts_widget::FolderShortcutsWidget,
+    github_trending_widget: github_trending_widget::GithubTrendingWidget,
     music_widget: music_widget::MusicWidget,
     system_stats_widget: system_stats_widget::SystemStatsWidget,
     top_process_widget: top_process_widget::TopProcessWidget,
@@ -97,19 +113,110 @@ unsafe extern "C" fn on_draw(widget: *mut c_void, cr: *mut c_void, _data: *mut c
     gtk_window_get_position(widget, &mut window_x, &mut window_y);
     cairo_save(cr);
     cairo_translate(cr, -(window_x as f64), -(window_y as f64));
-    state
-        .system_stats_widget
-        .draw(cr, state.screen_w, state.screen_h);
-    state
-        .top_process_widget
-        .draw(cr, state.screen_w, state.screen_h);
-    desktop_scene::draw_scene_layers(
+    let (left, top, right, bottom) = state
+        .network_widget
+        .screen_bounds(state.screen_w, state.screen_h);
+    let (focus_left, focus_top, focus_right, focus_bottom) = state
+        .focus_timer_widget
+        .screen_bounds(state.screen_w, state.screen_h);
+    let (weather_left, weather_top, weather_right, weather_bottom) = state
+        .weather_widget
+        .screen_bounds(state.screen_w, state.screen_h);
+    let (storage_left, storage_top, storage_right, storage_bottom) = state
+        .storage_widget
+        .screen_bounds(state.screen_w, state.screen_h);
+    let mut clip_left = 0.0;
+    let mut clip_top = 0.0;
+    let mut clip_right = 0.0;
+    let mut clip_bottom = 0.0;
+    cairo_clip_extents(
         cr,
-        state.screen_w,
-        state.screen_h,
-        state.hovered_tengah_layer,
+        &mut clip_left,
+        &mut clip_top,
+        &mut clip_right,
+        &mut clip_bottom,
     );
-    state.music_widget.draw(cr, state.screen_w, state.screen_h);
+    let network_only_redraw = clip_left >= left - 1.0
+        && clip_top >= top - 1.0
+        && clip_right <= right + 1.0
+        && clip_bottom <= bottom + 1.0;
+    let focus_timer_only_redraw = clip_left >= focus_left - 1.0
+        && clip_top >= focus_top - 1.0
+        && clip_right <= focus_right + 1.0
+        && clip_bottom <= focus_bottom + 1.0;
+    let weather_only_redraw = clip_left >= weather_left - 1.0
+        && clip_top >= weather_top - 1.0
+        && clip_right <= weather_right + 1.0
+        && clip_bottom <= weather_bottom + 1.0;
+    let storage_only_redraw = clip_left >= storage_left - 1.0
+        && clip_top >= storage_top - 1.0
+        && clip_right <= storage_right + 1.0
+        && clip_bottom <= storage_bottom + 1.0;
+    let isolated_widget_redraw = network_only_redraw
+        || focus_timer_only_redraw
+        || weather_only_redraw
+        || storage_only_redraw;
+    if !isolated_widget_redraw {
+        state
+            .system_stats_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        state
+            .top_process_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        state
+            .digital_clock_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        state
+            .github_trending_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        state
+            .crypto_prices_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        state
+            .network_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        state
+            .focus_timer_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        state
+            .weather_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        state
+            .storage_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        desktop_scene::draw_scene_layers(
+            cr,
+            state.screen_w,
+            state.screen_h,
+            state.hovered_tengah_layer,
+        );
+        state
+            .folder_shortcuts_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        state.music_widget.draw(cr, state.screen_w, state.screen_h);
+    } else if network_only_redraw {
+        state
+            .network_widget
+            .draw(cr, state.screen_w, state.screen_h);
+    } else if focus_timer_only_redraw {
+        state
+            .focus_timer_widget
+            .draw(cr, state.screen_w, state.screen_h);
+    } else if weather_only_redraw {
+        state
+            .weather_widget
+            .draw(cr, state.screen_w, state.screen_h);
+    } else if storage_only_redraw {
+        state
+            .storage_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        desktop_scene::draw_scene_layers(
+            cr,
+            state.screen_w,
+            state.screen_h,
+            state.hovered_tengah_layer,
+        );
+    }
     cairo_restore(cr);
     0
 }
@@ -140,27 +247,41 @@ unsafe extern "C" fn on_pointer_motion(
                 return 1;
             }
         };
-    let (stats_changed, stats_layout_changed) =
+    let (stats_changed, _) =
         state
             .system_stats_widget
             .pointer_motion(x, y, state.screen_w, state.screen_h);
-    let (process_changed, process_layout_changed) =
+    let (focus_changed, focus_layout_changed) =
         state
-            .top_process_widget
+            .focus_timer_widget
             .pointer_motion(x, y, state.screen_w, state.screen_h);
-    if (layout_changed || stats_layout_changed || process_layout_changed)
-        && state.input_region_initialized
-    {
+    let folders_changed =
+        state
+            .folder_shortcuts_widget
+            .pointer_motion(x, y, state.screen_w, state.screen_h);
+    let trending_changed =
+        state
+            .github_trending_widget
+            .pointer_motion(x, y, state.screen_w, state.screen_h);
+    if (layout_changed || focus_layout_changed) && state.input_region_initialized {
         state.input_region_initialized = configure_desktop_overlay_input_region(
             widget,
             state.screen_w,
             state.screen_h,
+            &state.focus_timer_widget,
+            &state.folder_shortcuts_widget,
+            &state.github_trending_widget,
             &state.music_widget,
             &state.system_stats_widget,
-            &state.top_process_widget,
         );
     }
-    if layer_changed || music_changed || stats_changed || process_changed {
+    if layer_changed
+        || music_changed
+        || stats_changed
+        || focus_changed
+        || folders_changed
+        || trending_changed
+    {
         gtk_widget_queue_draw(widget);
     }
     1
@@ -178,7 +299,16 @@ unsafe extern "C" fn on_pointer_leave(
     let layer_changed = state.hovered_tengah_layer.take().is_some();
     let music_changed = state.music_widget.pointer_leave();
     let stats_changed = state.system_stats_widget.pointer_leave();
-    if layer_changed || music_changed || stats_changed {
+    let focus_timer_changed = state.focus_timer_widget.pointer_leave();
+    let folders_changed = state.folder_shortcuts_widget.pointer_leave();
+    let trending_changed = state.github_trending_widget.pointer_leave();
+    if layer_changed
+        || music_changed
+        || stats_changed
+        || focus_timer_changed
+        || folders_changed
+        || trending_changed
+    {
         gtk_widget_queue_draw(widget);
     }
     1
@@ -199,6 +329,69 @@ unsafe extern "C" fn on_pointer_button_press(
     let (x, y) = pointer_event_coordinates(event.x, event.y, event.x_root, event.y_root);
     let state = &mut *GLOBAL_STATE;
     match state
+        .focus_timer_widget
+        .pointer_press(event.button, x, y, state.screen_w, state.screen_h)
+    {
+        Ok((true, layout_changed)) => {
+            if layout_changed && state.input_region_initialized {
+                state.input_region_initialized = configure_desktop_overlay_input_region(
+                    widget,
+                    state.screen_w,
+                    state.screen_h,
+                    &state.focus_timer_widget,
+                    &state.folder_shortcuts_widget,
+                    &state.github_trending_widget,
+                    &state.music_widget,
+                    &state.system_stats_widget,
+                );
+            }
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+        Ok((false, _)) => {}
+        Err(error) => {
+            report_dock_error(&format!("Focus timer widget: {error}"));
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+    }
+    match state.github_trending_widget.pointer_press(
+        event.button,
+        x,
+        y,
+        state.screen_w,
+        state.screen_h,
+    ) {
+        Ok(true) => {
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+        Ok(false) => {}
+        Err(error) => {
+            report_dock_error(&format!("GitHub Trending widget: {error}"));
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+    }
+    match state.folder_shortcuts_widget.pointer_press(
+        event.button,
+        x,
+        y,
+        state.screen_w,
+        state.screen_h,
+    ) {
+        Ok(true) => {
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+        Ok(false) => {}
+        Err(error) => {
+            report_dock_error(&format!("Folder shortcuts widget: {error}"));
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+    }
+    match state
         .music_widget
         .pointer_press(event.button, x, y, state.screen_w, state.screen_h)
     {
@@ -208,9 +401,11 @@ unsafe extern "C" fn on_pointer_button_press(
                     widget,
                     state.screen_w,
                     state.screen_h,
+                    &state.focus_timer_widget,
+                    &state.folder_shortcuts_widget,
+                    &state.github_trending_widget,
                     &state.music_widget,
                     &state.system_stats_widget,
-                    &state.top_process_widget,
                 );
             }
             gtk_widget_queue_draw(widget);
@@ -219,59 +414,6 @@ unsafe extern "C" fn on_pointer_button_press(
         Ok((false, _)) => {}
         Err(error) => {
             report_dock_error(&format!("Music player widget: {error}"));
-            gtk_widget_queue_draw(widget);
-            return 1;
-        }
-    }
-    match state.system_stats_widget.pointer_press(
-        event.button,
-        x,
-        y,
-        state.screen_w,
-        state.screen_h,
-    ) {
-        Ok((true, layout_changed)) => {
-            if layout_changed && state.input_region_initialized {
-                state.input_region_initialized = configure_desktop_overlay_input_region(
-                    widget,
-                    state.screen_w,
-                    state.screen_h,
-                    &state.music_widget,
-                    &state.system_stats_widget,
-                    &state.top_process_widget,
-                );
-            }
-            gtk_widget_queue_draw(widget);
-            return 1;
-        }
-        Ok((false, _)) => {}
-        Err(error) => {
-            report_dock_error(&format!("System stats widget: {error}"));
-            gtk_widget_queue_draw(widget);
-            return 1;
-        }
-    }
-    match state
-        .top_process_widget
-        .pointer_press(event.button, x, y, state.screen_w, state.screen_h)
-    {
-        Ok((true, layout_changed)) => {
-            if layout_changed && state.input_region_initialized {
-                state.input_region_initialized = configure_desktop_overlay_input_region(
-                    widget,
-                    state.screen_w,
-                    state.screen_h,
-                    &state.music_widget,
-                    &state.system_stats_widget,
-                    &state.top_process_widget,
-                );
-            }
-            gtk_widget_queue_draw(widget);
-            return 1;
-        }
-        Ok((false, _)) => {}
-        Err(error) => {
-            report_dock_error(&format!("Top process widget: {error}"));
             gtk_widget_queue_draw(widget);
             return 1;
         }
@@ -300,28 +442,20 @@ unsafe extern "C" fn on_pointer_button_release(
         return 0;
     }
     let state = &mut *GLOBAL_STATE;
+    let focus_timer_result = state.focus_timer_widget.pointer_release();
     let music_result = state.music_widget.pointer_release();
-    let stats_result = state.system_stats_widget.pointer_release();
-    let process_result = state.top_process_widget.pointer_release();
     let mut handled = false;
+    match focus_timer_result {
+        Ok(changed) => handled |= changed,
+        Err(error) => {
+            report_dock_error(&format!("Focus timer widget: {error}"));
+            handled = true;
+        }
+    }
     match music_result {
         Ok(changed) => handled |= changed,
         Err(error) => {
             report_dock_error(&format!("Music player widget: {error}"));
-            handled = true;
-        }
-    }
-    match stats_result {
-        Ok(changed) => handled |= changed,
-        Err(error) => {
-            report_dock_error(&format!("System stats widget: {error}"));
-            handled = true;
-        }
-    }
-    match process_result {
-        Ok(changed) => handled |= changed,
-        Err(error) => {
-            report_dock_error(&format!("Top process widget: {error}"));
             handled = true;
         }
     }
@@ -464,9 +598,11 @@ unsafe fn configure_desktop_overlay_input_region(
     widget: *mut c_void,
     screen_w: i32,
     screen_h: i32,
+    focus_timer_widget: &focus_timer_widget::FocusTimerWidget,
+    folder_shortcuts_widget: &folder_shortcuts_widget::FolderShortcutsWidget,
+    github_trending_widget: &github_trending_widget::GithubTrendingWidget,
     music_widget: &music_widget::MusicWidget,
     system_stats_widget: &system_stats_widget::SystemStatsWidget,
-    top_process_widget: &top_process_widget::TopProcessWidget,
 ) -> bool {
     let gdk_window = gtk_widget_get_window(widget);
     let display = gdk_display_get_default();
@@ -491,9 +627,11 @@ unsafe fn configure_desktop_overlay_input_region(
     let to_i16 = |value: f64| value.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16;
     let to_u16 = |value: f64| value.ceil().clamp(1.0, u16::MAX as f64) as u16;
     let mut reference_rectangles = tengah_scene::input_rectangles();
+    reference_rectangles.push(focus_timer_widget.input_rectangle());
+    reference_rectangles.push(folder_shortcuts_widget.input_rectangle());
+    reference_rectangles.push(github_trending_widget.input_rectangle());
     reference_rectangles.push(music_widget.input_rectangle());
     reference_rectangles.push(system_stats_widget.input_rectangle());
-    reference_rectangles.push(top_process_widget.input_rectangle());
     let rectangles = reference_rectangles
         .into_iter()
         .map(|(x, y, width, height)| XRectangle {
@@ -574,12 +712,21 @@ unsafe extern "C" fn on_refresh(user_data: *mut c_void) -> c_int {
             user_data,
             state.screen_w,
             state.screen_h,
+            &state.focus_timer_widget,
+            &state.folder_shortcuts_widget,
+            &state.github_trending_widget,
             &state.music_widget,
             &state.system_stats_widget,
-            &state.top_process_widget,
         );
     }
     (!state.input_region_initialized) as c_int
+}
+
+unsafe extern "C" fn on_digital_clock_refresh(user_data: *mut c_void) -> c_int {
+    if !user_data.is_null() {
+        gtk_widget_queue_draw(user_data);
+    }
+    1
 }
 
 unsafe extern "C" fn on_music_refresh(user_data: *mut c_void) -> c_int {
@@ -593,6 +740,128 @@ unsafe extern "C" fn on_music_refresh(user_data: *mut c_void) -> c_int {
     }
     if changed && !user_data.is_null() {
         gtk_widget_queue_draw(user_data);
+    }
+    1
+}
+
+unsafe extern "C" fn on_github_trending_refresh(user_data: *mut c_void) -> c_int {
+    if GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    let (changed, error) = state.github_trending_widget.refresh();
+    if let Some(error) = error {
+        report_dock_error(&format!("GitHub Trending widget: {error}"));
+    }
+    if changed && !user_data.is_null() {
+        gtk_widget_queue_draw(user_data);
+    }
+    1
+}
+
+unsafe extern "C" fn on_crypto_prices_refresh(user_data: *mut c_void) -> c_int {
+    if GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    let (changed, error) = state.crypto_prices_widget.refresh();
+    if let Some(error) = error {
+        report_dock_error(&format!("Crypto prices widget: {error}"));
+    }
+    if changed && !user_data.is_null() {
+        gtk_widget_queue_draw(user_data);
+    }
+    1
+}
+
+unsafe fn queue_widget_draw_area(widget: *mut c_void, bounds: (f64, f64, f64, f64)) {
+    let mut window_x = 0;
+    let mut window_y = 0;
+    gtk_window_get_position(widget, &mut window_x, &mut window_y);
+    let (left, top, right, bottom) = bounds;
+    let left = left.floor();
+    let top = top.floor();
+    gtk_widget_queue_draw_area(
+        widget,
+        left as i32 - window_x,
+        top as i32 - window_y,
+        (right.ceil() - left).max(1.0) as i32,
+        (bottom.ceil() - top).max(1.0) as i32,
+    );
+}
+
+unsafe extern "C" fn on_network_refresh(user_data: *mut c_void) -> c_int {
+    if GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    let (changed, error) = state.network_widget.refresh();
+    if let Some(error) = error {
+        report_dock_error(&format!("Network widget: {error}"));
+    }
+    if changed && !user_data.is_null() {
+        queue_widget_draw_area(
+            user_data,
+            state
+                .network_widget
+                .screen_bounds(state.screen_w, state.screen_h),
+        );
+    }
+    1
+}
+
+unsafe extern "C" fn on_focus_timer_refresh(user_data: *mut c_void) -> c_int {
+    if GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    if state.focus_timer_widget.refresh() && !user_data.is_null() {
+        queue_widget_draw_area(
+            user_data,
+            state
+                .focus_timer_widget
+                .screen_bounds(state.screen_w, state.screen_h),
+        );
+    }
+    1
+}
+
+unsafe extern "C" fn on_weather_refresh(user_data: *mut c_void) -> c_int {
+    if GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    let (changed, error) = state.weather_widget.refresh();
+    if let Some(error) = error {
+        report_dock_error(&format!("Weather widget: {error}"));
+    }
+    if changed && !user_data.is_null() {
+        queue_widget_draw_area(
+            user_data,
+            state
+                .weather_widget
+                .screen_bounds(state.screen_w, state.screen_h),
+        );
+    }
+    1
+}
+
+unsafe extern "C" fn on_storage_refresh(user_data: *mut c_void) -> c_int {
+    if GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    let (changed, error) = state.storage_widget.refresh();
+    if let Some(error) = error {
+        report_dock_error(&format!("Storage widget: {error}"));
+    }
+    if changed && !user_data.is_null() {
+        queue_widget_draw_area(
+            user_data,
+            state
+                .storage_widget
+                .screen_bounds(state.screen_w, state.screen_h),
+        );
     }
     1
 }
@@ -766,10 +1035,90 @@ fn main() {
                 top_process_widget::TopProcessWidget::fallback()
             }
         };
+        let digital_clock_widget = match digital_clock_widget::DigitalClockWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not load digital clock settings; using defaults: {error}"
+                ));
+                digital_clock_widget::DigitalClockWidget::fallback()
+            }
+        };
+        let crypto_prices_widget = match crypto_prices_widget::CryptoPricesWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not start crypto prices widget updater; using defaults: {error}"
+                ));
+                crypto_prices_widget::CryptoPricesWidget::fallback()
+            }
+        };
+        let network_widget = match network_widget::NetworkWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not load network widget settings; using defaults: {error}"
+                ));
+                network_widget::NetworkWidget::fallback()
+            }
+        };
+        let focus_timer_widget = match focus_timer_widget::FocusTimerWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not load focus timer settings; using defaults: {error}"
+                ));
+                focus_timer_widget::FocusTimerWidget::fallback()
+            }
+        };
+        let weather_widget = match weather_widget::WeatherWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not start weather widget; using defaults: {error}"
+                ));
+                weather_widget::WeatherWidget::fallback()
+            }
+        };
+        let storage_widget = match storage_widget::StorageWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not load storage widget settings; using defaults: {error}"
+                ));
+                storage_widget::StorageWidget::fallback()
+            }
+        };
+        let folder_shortcuts_widget = match folder_shortcuts_widget::FolderShortcutsWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not load folder shortcuts settings; using defaults: {error}"
+                ));
+                folder_shortcuts_widget::FolderShortcutsWidget::fallback()
+            }
+        };
+        let github_trending_widget = match github_trending_widget::GithubTrendingWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not start GitHub Trending widget updater: {error}"
+                ));
+                github_trending_widget::GithubTrendingWidget::fallback()
+            }
+        };
         let state = Box::new(DesktopState {
             screen_w,
             screen_h,
             hovered_tengah_layer: None,
+            crypto_prices_widget,
+            network_widget,
+            focus_timer_widget,
+            weather_widget,
+            storage_widget,
+            digital_clock_widget,
+            folder_shortcuts_widget,
+            github_trending_widget,
             music_widget,
             system_stats_widget,
             top_process_widget,
@@ -874,14 +1223,23 @@ fn main() {
                 window,
                 screen_w,
                 screen_h,
+                &state.focus_timer_widget,
+                &state.folder_shortcuts_widget,
+                &state.github_trending_widget,
                 &state.music_widget,
                 &state.system_stats_widget,
-                &state.top_process_widget,
             );
         }
 
         g_timeout_add(1000, Some(on_refresh), window);
+        g_timeout_add(1000, Some(on_digital_clock_refresh), window);
+        g_timeout_add(1000, Some(on_crypto_prices_refresh), window);
+        g_timeout_add(1000, Some(on_network_refresh), window);
+        g_timeout_add(1000, Some(on_focus_timer_refresh), window);
+        g_timeout_add(5000, Some(on_weather_refresh), window);
+        g_timeout_add(5000, Some(on_storage_refresh), window);
         g_timeout_add(500, Some(on_music_refresh), window);
+        g_timeout_add(30_000, Some(on_github_trending_refresh), window);
         g_timeout_add(100, Some(on_music_animation_tick), window);
         g_timeout_add(500, Some(on_system_stats_refresh), window);
         g_timeout_add(1000, Some(on_top_process_refresh), window);

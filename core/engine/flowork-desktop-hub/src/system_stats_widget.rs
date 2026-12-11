@@ -45,17 +45,9 @@ enum Control {
     Card(usize),
 }
 
-#[derive(Clone, Copy)]
-struct DragState {
-    start_point: Point,
-    start_layout: QuadLayout,
-}
-
 pub(crate) struct SystemStatsWidget {
     layout: QuadLayout,
-    config_path: Option<PathBuf>,
     hovered: Option<Control>,
-    drag: Option<DragState>,
     gpu_worker_running: bool,
     cpu_ticks: Option<(u64, u64)>,
     cpu_usage: Option<f64>,
@@ -84,19 +76,19 @@ impl SystemStatsWidget {
                 ))
             }
         };
-        Self::with_layout(config_path, layout)
+        Self::with_layout(layout)
     }
 
     pub(crate) fn with_defaults() -> Result<Self, String> {
-        Self::with_layout(config_path()?, DEFAULT_LAYOUT)
+        Self::with_layout(DEFAULT_LAYOUT)
     }
 
     pub(crate) fn fallback() -> Self {
         let (_, gpu_receiver) = mpsc::channel();
-        Self::empty(DEFAULT_LAYOUT, None, gpu_receiver, false)
+        Self::empty(DEFAULT_LAYOUT, gpu_receiver, false)
     }
 
-    fn with_layout(config_path: PathBuf, layout: QuadLayout) -> Result<Self, String> {
+    fn with_layout(layout: QuadLayout) -> Result<Self, String> {
         let layout = normalize_stats_layout(layout)?;
         validate_stats_layout(layout)?;
         let (sender, gpu_receiver) = mpsc::channel();
@@ -110,20 +102,17 @@ impl SystemStatsWidget {
             })
             .map_err(|error| format!("could not start GPU telemetry worker: {error}"))?;
 
-        Ok(Self::empty(layout, Some(config_path), gpu_receiver, true))
+        Ok(Self::empty(layout, gpu_receiver, true))
     }
 
     fn empty(
         layout: QuadLayout,
-        config_path: Option<PathBuf>,
         gpu_receiver: Receiver<Result<Option<GpuStats>, String>>,
         gpu_worker_running: bool,
     ) -> Self {
         Self {
             layout,
-            config_path,
             hovered: None,
-            drag: None,
             gpu_worker_running,
             cpu_ticks: None,
             cpu_usage: None,
@@ -151,29 +140,6 @@ impl SystemStatsWidget {
         cairo_restore(cr);
     }
 
-    pub(crate) fn pointer_press(
-        &mut self,
-        button: u32,
-        x: f64,
-        y: f64,
-        screen_w: i32,
-        screen_h: i32,
-    ) -> Result<(bool, bool), String> {
-        if button != 1 {
-            return Ok((false, false));
-        }
-        let point = self.logical_point(x, y, screen_w, screen_h);
-        if point_in_polygon(self.layout.corners, point) {
-            self.drag = Some(DragState {
-                start_point: point,
-                start_layout: self.layout,
-            });
-            Ok((true, false))
-        } else {
-            Ok((false, false))
-        }
-    }
-
     pub(crate) fn pointer_motion(
         &mut self,
         x: f64,
@@ -181,53 +147,20 @@ impl SystemStatsWidget {
         screen_w: i32,
         screen_h: i32,
     ) -> (bool, bool) {
-        let mut layout_changed = false;
-        if let Some(drag) = self.drag {
-            let pointer = self.logical_point(x, y, screen_w, screen_h);
-            let mut candidate = drag.start_layout;
-            let delta_x = pointer.x - drag.start_point.x;
-            let delta_y = pointer.y - drag.start_point.y;
-            for (corner, start) in candidate.corners.iter_mut().zip(drag.start_layout.corners) {
-                *corner = Point {
-                    x: start.x + delta_x,
-                    y: start.y + delta_y,
-                };
-            }
-            if candidate.validate().is_ok() {
-                self.layout = candidate;
-            }
-            layout_changed = self.layout != drag.start_layout;
-        }
-        let next_hover = if self.drag.is_none() {
-            let point = self.logical_point(x, y, screen_w, screen_h);
-            if point_in_polygon(self.layout.corners, point) {
-                self.layout
-                    .local_point(point)
-                    .and_then(|(local_x, local_y)| {
-                        card_at(self.layout.width, self.layout.height, local_x, local_y)
-                            .map(Control::Card)
-                    })
-            } else {
-                None
-            }
+        let point = self.logical_point(x, y, screen_w, screen_h);
+        let next_hover = if point_in_polygon(self.layout.corners, point) {
+            self.layout
+                .local_point(point)
+                .and_then(|(local_x, local_y)| {
+                    card_at(self.layout.width, self.layout.height, local_x, local_y)
+                        .map(Control::Card)
+                })
         } else {
             None
         };
-        let redraw = layout_changed || self.hovered != next_hover;
+        let redraw = self.hovered != next_hover;
         self.hovered = next_hover;
-        (redraw, layout_changed)
-    }
-
-    pub(crate) fn pointer_release(&mut self) -> Result<bool, String> {
-        if let Some(drag) = self.drag.take() {
-            if self.layout == drag.start_layout {
-                return Ok(false);
-            }
-            self.save_layout()?;
-            Ok(true)
-        } else {
-            Ok(false)
-        }
+        (redraw, false)
     }
 
     pub(crate) fn pointer_leave(&mut self) -> bool {
@@ -317,26 +250,6 @@ impl SystemStatsWidget {
             x: (x - transform.offset_x) / transform.scale,
             y: (y - transform.offset_y) / transform.scale,
         }
-    }
-
-    fn save_layout(&self) -> Result<(), String> {
-        let path = self
-            .config_path
-            .as_ref()
-            .ok_or_else(|| "system stats settings path is unavailable".to_owned())?;
-        validate_stats_layout(self.layout)?;
-        let parent = path
-            .parent()
-            .ok_or_else(|| format!("invalid settings path: {}", path.display()))?;
-        fs::create_dir_all(parent)
-            .map_err(|error| format!("could not create {}: {error}", parent.display()))?;
-        let temporary_path = path.with_extension("json.tmp");
-        let serialized = serde_json::to_vec_pretty(&self.layout)
-            .map_err(|error| format!("could not serialize system stats settings: {error}"))?;
-        fs::write(&temporary_path, serialized)
-            .map_err(|error| format!("could not write {}: {error}", temporary_path.display()))?;
-        fs::rename(&temporary_path, path)
-            .map_err(|error| format!("could not save {}: {error}", path.display()))
     }
 }
 
@@ -778,12 +691,11 @@ mod tests {
         validate_stats_layout, MemoryStats, SystemStatsWidget, DEFAULT_LAYOUT,
     };
     use crate::widget_geometry::{Point, QuadLayout};
-    use std::fs;
     use std::sync::mpsc;
 
-    fn test_widget(config_path: std::path::PathBuf) -> SystemStatsWidget {
+    fn test_widget() -> SystemStatsWidget {
         let (_, gpu_receiver) = mpsc::channel();
-        SystemStatsWidget::empty(DEFAULT_LAYOUT, Some(config_path), gpu_receiver, false)
+        SystemStatsWidget::empty(DEFAULT_LAYOUT, gpu_receiver, false)
     }
 
     #[test]
@@ -850,80 +762,16 @@ mod tests {
     }
 
     #[test]
-    fn stats_widget_has_no_edit_menu_and_drag_persists_its_position() {
+    fn stats_widget_keeps_its_locked_position_while_cards_still_hover() {
         assert!(validate_stats_layout(DEFAULT_LAYOUT).is_ok());
         assert_eq!(DEFAULT_LAYOUT.input_rectangle(), (297, 396, 425, 214));
-        let directory = std::env::temp_dir().join(format!(
-            "flowork-system-stats-widget-test-{}",
-            std::process::id()
-        ));
-        fs::create_dir_all(&directory).expect("temporary settings directory");
-        let config_path = directory.join("system-stats.json");
-        let mut widget = test_widget(config_path.clone());
-        let before = widget.layout.corners;
+        let mut widget = test_widget();
+        let before = widget.layout;
         let start = widget
             .layout
             .point_from_local(widget.layout.width * 0.5, widget.layout.height * 0.5);
-        assert_eq!(
-            widget.pointer_press(3, start.x, start.y, 2560, 1080),
-            Ok((false, false))
-        );
-        let delta = Point { x: 100.0, y: 80.0 };
-        assert_eq!(
-            widget.pointer_press(1, start.x, start.y, 2560, 1080),
-            Ok((true, false))
-        );
-        widget.pointer_motion(start.x + delta.x, start.y + delta.y, 2560, 1080);
-        assert_eq!(widget.pointer_release(), Ok(true));
-        for (moved, original) in widget.layout.corners.iter().zip(before) {
-            assert_eq!(moved.x, original.x + delta.x);
-            assert_eq!(moved.y, original.y + delta.y);
-        }
-
-        let saved: QuadLayout =
-            serde_json::from_slice(&fs::read(&config_path).expect("saved widget layout"))
-                .expect("valid saved layout");
-        assert_eq!(saved, widget.layout);
-        fs::remove_file(config_path).expect("remove temporary settings");
-        fs::remove_dir(directory).expect("remove temporary directory");
-    }
-
-    #[test]
-    fn dragging_stats_widget_moves_and_persists_the_whole_widget() {
-        let directory = std::env::temp_dir().join(format!(
-            "flowork-system-stats-move-test-{}",
-            std::process::id()
-        ));
-        fs::create_dir_all(&directory).expect("temporary settings directory");
-        let config_path = directory.join("system-stats.json");
-        let mut widget = test_widget(config_path.clone());
-        let before = widget.layout.corners;
-        let start = widget
-            .layout
-            .point_from_local(widget.layout.width * 0.5, widget.layout.height * 0.5);
-        let delta = Point {
-            x: 1000.0,
-            y: 200.0,
-        };
-        assert_eq!(
-            widget.pointer_press(1, start.x, start.y, 2560, 1080),
-            Ok((true, false))
-        );
-        assert_eq!(
-            widget.pointer_motion(start.x + delta.x, start.y + delta.y, 2560, 1080),
-            (true, true)
-        );
-        assert_eq!(widget.pointer_release(), Ok(true));
-
-        for (moved, original) in widget.layout.corners.iter().zip(before) {
-            assert_eq!(moved.x, original.x + delta.x);
-            assert_eq!(moved.y, original.y + delta.y);
-        }
-        let saved: QuadLayout =
-            serde_json::from_slice(&fs::read(&config_path).expect("saved widget layout"))
-                .expect("valid saved layout");
-        assert_eq!(saved, widget.layout);
-        fs::remove_file(config_path).expect("remove temporary settings");
-        fs::remove_dir(directory).expect("remove temporary directory");
+        let (_, layout_changed) = widget.pointer_motion(start.x, start.y, 2560, 1080);
+        assert!(!layout_changed);
+        assert_eq!(widget.layout, before);
     }
 }

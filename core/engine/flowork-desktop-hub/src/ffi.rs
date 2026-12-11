@@ -147,6 +147,13 @@ extern "C" {
     pub fn gtk_window_resize(window: *mut c_void, width: c_int, height: c_int);
     pub fn gtk_widget_show_all(widget: *mut c_void);
     pub fn gtk_widget_queue_draw(widget: *mut c_void);
+    pub fn gtk_widget_queue_draw_area(
+        widget: *mut c_void,
+        x: c_int,
+        y: c_int,
+        width: c_int,
+        height: c_int,
+    );
     pub fn gtk_widget_set_visual(widget: *mut c_void, visual: *mut c_void);
     pub fn gtk_widget_get_screen(widget: *mut c_void) -> *mut c_void;
     pub fn gtk_widget_get_window(widget: *mut c_void) -> *mut c_void;
@@ -231,6 +238,13 @@ extern "C" {
         a2: c_double,
     );
     pub fn cairo_clip(cr: *mut c_void);
+    pub fn cairo_clip_extents(
+        cr: *mut c_void,
+        x1: *mut c_double,
+        y1: *mut c_double,
+        x2: *mut c_double,
+        y2: *mut c_double,
+    );
     pub fn cairo_rectangle(
         cr: *mut c_void,
         x: c_double,
