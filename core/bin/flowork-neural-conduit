@@ -7837,7 +7837,8 @@ class FloworkNeuralConduit(Gtk.Window):
         if self.pattern_chat_ui:
             pattern_css = b"""
             window.pattern-chat-window {
-                background-color: transparent;
+                background: transparent;
+                background-image: none;
                 border: none;
                 box-shadow: none;
             }
@@ -7978,7 +7979,8 @@ class FloworkNeuralConduit(Gtk.Window):
 
         css_data = b"""
         window {
-            background-color: transparent;
+            background: transparent;
+            background-image: none;
         }
         window.coding-chat-overlay,
         window.coding-chat-overlay .coding-chat-root,
@@ -9122,28 +9124,10 @@ class FloworkNeuralConduit(Gtk.Window):
         win_w = float(alloc.width)
         win_h = float(alloc.height)
 
-        conduit_frame_path = "/opt/floworkos/theme/frames/conduit_input_frame.png"
-        if os.path.exists(conduit_frame_path):
-            if not hasattr(self, "_conduit_frame_surface") or getattr(self, "_conduit_frame_mtime", 0) != os.path.getmtime(conduit_frame_path):
-                try:
-                    self._conduit_frame_surface = cairo.ImageSurface.create_from_png(conduit_frame_path)
-                    self._conduit_frame_mtime = os.path.getmtime(conduit_frame_path)
-                except Exception:
-                    self._conduit_frame_surface = None
-
         if self.pattern_chat_ui:
             cr.set_operator(cairo.OPERATOR_CLEAR)
             cr.paint()
             cr.set_operator(cairo.OPERATOR_OVER)
-            if getattr(self, "_conduit_frame_surface", None):
-                fw = float(self._conduit_frame_surface.get_width())
-                fh = float(self._conduit_frame_surface.get_height())
-                fx = (win_w - fw) * 0.5
-                fy = win_h - fh
-                cr.save()
-                cr.set_source_surface(self._conduit_frame_surface, fx, fy)
-                cr.paint()
-                cr.restore()
             return False
 
         ar, ag, ab = self.accent_rgb
@@ -9152,17 +9136,6 @@ class FloworkNeuralConduit(Gtk.Window):
         cr.set_operator(cairo.OPERATOR_CLEAR)
         cr.paint()
         cr.set_operator(cairo.OPERATOR_OVER)
-
-        if getattr(self, "_conduit_frame_surface", None):
-            fw = float(self._conduit_frame_surface.get_width())
-            fh = float(self._conduit_frame_surface.get_height())
-            fx = (win_w - fw) * 0.5
-            fy = win_h - fh
-            cr.save()
-            cr.set_source_surface(self._conduit_frame_surface, fx, fy)
-            cr.paint()
-            cr.restore()
-            return False
 
         shell_h = float(getattr(self, "shell_h", max(1.0, win_h - self.handle_h - 2 * self.pad_y)))
 
