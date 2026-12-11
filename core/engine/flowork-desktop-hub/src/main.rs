@@ -2,17 +2,14 @@
 
 mod desktop_scene;
 mod ffi;
-mod network_status;
 mod tengah_scene;
 
 use ffi::*;
-use network_status::NetworkMetrics;
 use std::ffi::{c_char, c_int, c_void, CStr, CString, OsString};
 use std::os::unix::ffi::OsStringExt;
 use std::process::Command;
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::OnceLock;
 use std::thread;
 
@@ -59,11 +56,8 @@ fn dock_action_for_layer(hover_id: usize) -> Option<DockAction> {
 struct DesktopState {
     screen_w: i32,
     screen_h: i32,
-    metrics: NetworkMetrics,
-    network_receiver: Receiver<NetworkMetrics>,
     hovered_tengah_layer: Option<usize>,
     input_region_initialized: bool,
-    network_disconnected_reported: bool,
 }
 
 static mut GLOBAL_STATE: *mut DesktopState = ptr::null_mut();
@@ -100,7 +94,6 @@ unsafe extern "C" fn on_draw(widget: *mut c_void, cr: *mut c_void, _data: *mut c
         cr,
         state.screen_w,
         state.screen_h,
-        &state.metrics,
         state.hovered_tengah_layer,
     );
     cairo_restore(cr);
@@ -392,32 +385,14 @@ unsafe extern "C" fn on_refresh(user_data: *mut c_void) -> c_int {
         return 0;
     }
     let state = &mut *GLOBAL_STATE;
-    if !state.input_region_initialized && !user_data.is_null() {
+    if state.input_region_initialized {
+        return 0;
+    }
+    if !user_data.is_null() {
         state.input_region_initialized =
             configure_desktop_overlay_input_region(user_data, state.screen_w, state.screen_h);
     }
-
-    let mut changed = false;
-    loop {
-        match state.network_receiver.try_recv() {
-            Ok(metrics) => {
-                state.metrics = metrics;
-                changed = true;
-            }
-            Err(TryRecvError::Empty) => break,
-            Err(TryRecvError::Disconnected) => {
-                if !state.network_disconnected_reported {
-                    eprintln!("Desktop network sampler disconnected.");
-                    state.network_disconnected_reported = true;
-                }
-                break;
-            }
-        }
-    }
-    if changed && !user_data.is_null() {
-        gtk_widget_queue_draw(user_data);
-    }
-    1
+    (!state.input_region_initialized) as c_int
 }
 
 unsafe fn configure_wayland_layer_shell(window: *mut c_void) -> Result<(), String> {
@@ -516,11 +491,8 @@ fn main() {
         let state = Box::new(DesktopState {
             screen_w,
             screen_h,
-            metrics: NetworkMetrics::default(),
-            network_receiver: network_status::start_local_sampler(),
             hovered_tengah_layer: None,
             input_region_initialized: false,
-            network_disconnected_reported: false,
         });
         GLOBAL_STATE = Box::into_raw(state);
 

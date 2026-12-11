@@ -1,15 +1,15 @@
 {
   "format_version": "1.1",
-  "generated_at": "2026-12-11T03:00:51Z",
+  "generated_at": "2026-12-11T03:08:34Z",
   "version": "1.0.0",
-  "manifest_id": "f8de5e91fc55be55be7afb21e522e4ae1980ba173fbabd757e39cb68e666ff63",
+  "manifest_id": "0fb6bb2f33c44af3a853989d5d2166da915082098da15d5a9f1ba2a804593df4",
   "commit": "",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
-  "total_files": 7443,
+  "total_files": 7442,
   "total_symlinks": 309,
-  "total_bytes": 1633384083,
+  "total_bytes": 1633375215,
   "files": {
     "core/.gitignore": {
       "sha256": "df2618da0f9344302ad17701a4fc54c1b1cd43f2cc96089a78211e53a84429f2",
@@ -6810,14 +6810,14 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/Cargo.toml"
     },
     "core/engine/flowork-desktop-hub/src/desktop_scene.rs": {
-      "sha256": "56d4e71fa91e2b3b45ad190ac2f915151d607132f11f737a92d45f054e8e2301",
-      "size": 8610,
+      "sha256": "d8c69acb772a822229ad2a039ea6d6e5656a7a4e06384d686e1ea7a4fd3b4676",
+      "size": 4996,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/desktop_scene.rs"
     },
     "core/engine/flowork-desktop-hub/src/main.rs": {
-      "sha256": "5763b6f1f6b6b98fc31dc0518600f7f6a320cc9351835d83cedf2744ead8f461",
-      "size": 22149,
+      "sha256": "99707c78db7fc1ffa0ecba60f3de3713a9b073b50b78c2783f9f6e97125bd285",
+      "size": 21150,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/main.rs"
     },
@@ -6826,12 +6826,6 @@
       "size": 11910,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/ffi.rs"
-    },
-    "core/engine/flowork-desktop-hub/src/network_status.rs": {
-      "sha256": "62c52dada4100d592b0bc3fe0936d2c955dff06ccf34cfa5731db4d4a96dc340",
-      "size": 4226,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/network_status.rs"
     },
     "core/engine/flowork-desktop-hub/src/tengah_scene.rs": {
       "sha256": "d8145898013ef249d2088803cdb4bd8f7ca86703d3b1f5d631478aa6170cf490",
@@ -19410,8 +19404,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/recflow_recorder_invariants.md"
     },
     "core/system/system_promp/promps/triggers/niri_desktop_layers.md": {
-      "sha256": "39e13f0f81aa961619bc9ee4c60ab323ef192c78516c3ec03b592789ac71b326",
-      "size": 1150,
+      "sha256": "2345f925183e0a7362209939805095701589f7bd57b3e195dd6a63d3647d40a3",
+      "size": 1121,
       "mode": "664",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/niri_desktop_layers.md"
     },
