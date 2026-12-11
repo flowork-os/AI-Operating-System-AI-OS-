@@ -2,7 +2,7 @@
 
 > **Authoritative Specification:** Flowork OS Transparent Overlay Working Standard  
 > **Status:** Canonical Rule (`@lock`)  
-> **Target Runtimes:** Alacritty Terminal, MrFlow CLI, Niri compositor, Goal Desktop Python renderer
+> **Target Runtimes:** Alacritty Terminal, MrFlow CLI, WhiteSur Dark Desktop Shell  
 > **Design Objective:** Multitasking transparent overlay enabling users to work, chat with agents, and execute CLI commands seamlessly while viewing media (e.g. YouTube videos, documentation, IDEs) directly through the terminal window without visual occlusion.
 
 ---

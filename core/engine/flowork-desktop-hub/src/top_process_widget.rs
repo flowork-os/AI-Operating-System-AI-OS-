@@ -1,6 +1,6 @@
 use crate::desktop_scene::{draw_readable_text, viewport_transform};
 use crate::ffi::*;
-use crate::widget_geometry::{polygon_path, Point, QuadLayout};
+use crate::widget_geometry::{point_in_polygon, polygon_path, Point, QuadLayout};
 use std::collections::HashMap;
 use std::env;
 use std::fs;
@@ -38,8 +38,16 @@ struct ProcessSnapshot {
     top_processes: Vec<ProcessStats>,
 }
 
+#[derive(Clone, Copy)]
+struct DragState {
+    start_point: Point,
+    start_layout: QuadLayout,
+}
+
 pub(crate) struct TopProcessWidget {
     layout: QuadLayout,
+    config_path: Option<PathBuf>,
+    drag: Option<DragState>,
     previous_total_ticks: Option<u64>,
     previous_process_ticks: HashMap<u32, u64>,
     process_count: usize,
@@ -66,22 +74,28 @@ impl TopProcessWidget {
             }
         };
         validate_layout(layout)?;
-        Ok(Self::empty(layout))
+        Ok(Self::empty(layout, Some(config_path)))
     }
 
     pub(crate) fn fallback() -> Self {
-        Self::empty(DEFAULT_LAYOUT)
+        Self::empty(DEFAULT_LAYOUT, None)
     }
 
-    fn empty(layout: QuadLayout) -> Self {
+    fn empty(layout: QuadLayout, config_path: Option<PathBuf>) -> Self {
         Self {
             layout,
+            config_path,
+            drag: None,
             previous_total_ticks: None,
             previous_process_ticks: HashMap::new(),
             process_count: 0,
             top_processes: Vec::new(),
             last_error: None,
         }
+    }
+
+    pub(crate) fn input_rectangle(&self) -> (i32, i32, i32, i32) {
+        self.layout.input_rectangle()
     }
 
     pub(crate) unsafe fn draw(&self, cr: *mut std::ffi::c_void, screen_w: i32, screen_h: i32) {
@@ -93,6 +107,69 @@ impl TopProcessWidget {
         cairo_transform(cr, &self.layout.content_transform());
         draw_process_contents(self, cr);
         cairo_restore(cr);
+    }
+
+    pub(crate) fn pointer_press(
+        &mut self,
+        button: u32,
+        x: f64,
+        y: f64,
+        screen_w: i32,
+        screen_h: i32,
+    ) -> Result<(bool, bool), String> {
+        if button != 1 {
+            return Ok((false, false));
+        }
+
+        let point = self.logical_point(x, y, screen_w, screen_h);
+        if point_in_polygon(self.layout.corners, point) {
+            self.drag = Some(DragState {
+                start_point: point,
+                start_layout: self.layout,
+            });
+            Ok((true, false))
+        } else {
+            Ok((false, false))
+        }
+    }
+
+    pub(crate) fn pointer_motion(
+        &mut self,
+        x: f64,
+        y: f64,
+        screen_w: i32,
+        screen_h: i32,
+    ) -> (bool, bool) {
+        let mut layout_changed = false;
+        if let Some(drag) = self.drag {
+            let pointer = self.logical_point(x, y, screen_w, screen_h);
+            let mut candidate = drag.start_layout;
+            let delta_x = pointer.x - drag.start_point.x;
+            let delta_y = pointer.y - drag.start_point.y;
+            for (corner, start) in candidate.corners.iter_mut().zip(drag.start_layout.corners) {
+                *corner = Point {
+                    x: start.x + delta_x,
+                    y: start.y + delta_y,
+                };
+            }
+            if validate_layout(candidate).is_ok() {
+                self.layout = candidate;
+            }
+            layout_changed = self.layout != drag.start_layout;
+        }
+        (layout_changed, layout_changed)
+    }
+
+    pub(crate) fn pointer_release(&mut self) -> Result<bool, String> {
+        if let Some(drag) = self.drag.take() {
+            if self.layout == drag.start_layout {
+                return Ok(false);
+            }
+            self.save_layout()?;
+            Ok(true)
+        } else {
+            Ok(false)
+        }
     }
 
     pub(crate) fn refresh(&mut self) -> (bool, Option<String>) {
@@ -122,6 +199,34 @@ impl TopProcessWidget {
             }
         }
         (changed, None)
+    }
+
+    fn logical_point(&self, x: f64, y: f64, screen_w: i32, screen_h: i32) -> Point {
+        let transform = viewport_transform(screen_w, screen_h);
+        Point {
+            x: (x - transform.offset_x) / transform.scale,
+            y: (y - transform.offset_y) / transform.scale,
+        }
+    }
+
+    fn save_layout(&self) -> Result<(), String> {
+        let path = self
+            .config_path
+            .as_ref()
+            .ok_or_else(|| "top-process widget settings path is unavailable".to_owned())?;
+        validate_layout(self.layout)?;
+        let parent = path
+            .parent()
+            .ok_or_else(|| format!("invalid settings path: {}", path.display()))?;
+        fs::create_dir_all(parent)
+            .map_err(|error| format!("could not create {}: {error}", parent.display()))?;
+        let temporary_path = path.with_extension("json.tmp");
+        let serialized = serde_json::to_vec_pretty(&self.layout)
+            .map_err(|error| format!("could not serialize top-process settings: {error}"))?;
+        fs::write(&temporary_path, serialized)
+            .map_err(|error| format!("could not write {}: {error}", temporary_path.display()))?;
+        fs::rename(&temporary_path, path)
+            .map_err(|error| format!("could not save {}: {error}", path.display()))
     }
 }
 
@@ -376,7 +481,14 @@ mod tests {
         parse_process_stat, read_process_snapshot, validate_layout, TopProcessWidget,
         DEFAULT_LAYOUT, PROCESS_ROW_COUNT,
     };
+    use crate::widget_geometry::{Point, QuadLayout};
     use std::collections::HashMap;
+    use std::fs;
+    use std::path::PathBuf;
+
+    fn test_widget(config_path: PathBuf) -> TopProcessWidget {
+        TopProcessWidget::empty(DEFAULT_LAYOUT, Some(config_path))
+    }
 
     #[test]
     fn parses_process_cpu_ticks_with_parentheses_in_command_name() {
@@ -405,12 +517,58 @@ mod tests {
     }
 
     #[test]
-    fn top_process_widget_keeps_its_locked_position() {
+    fn right_click_does_not_open_an_editor_and_drag_persists_position() {
+        let directory = std::env::temp_dir().join(format!(
+            "flowork-top-process-widget-test-{}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&directory).expect("temporary settings directory");
+        let config_path = directory.join("top-processes.json");
+        let mut widget = test_widget(config_path.clone());
+        let center = widget
+            .layout
+            .point_from_local(widget.layout.width * 0.5, widget.layout.height * 0.5);
+        assert_eq!(
+            widget.pointer_press(3, center.x, center.y, 2560, 1080),
+            Ok((false, false))
+        );
+        let before = widget.layout;
+        let target = Point {
+            x: center.x + 14.0,
+            y: center.y + 10.0,
+        };
+        assert_eq!(
+            widget.pointer_press(1, center.x, center.y, 2560, 1080),
+            Ok((true, false))
+        );
+        assert_eq!(
+            widget.pointer_motion(target.x, target.y, 2560, 1080),
+            (true, true)
+        );
+        assert_eq!(widget.pointer_release(), Ok(true));
+        for (moved, original) in widget.layout.corners.iter().zip(before.corners) {
+            assert_eq!(moved.x, original.x + 14.0);
+            assert_eq!(moved.y, original.y + 10.0);
+        }
+        assert!(validate_layout(widget.layout).is_ok());
+        let saved: QuadLayout =
+            serde_json::from_slice(&fs::read(&config_path).expect("saved widget layout"))
+                .expect("valid saved layout");
+        assert_eq!(saved, widget.layout);
+        fs::remove_file(config_path).expect("remove temporary settings");
+        fs::remove_dir(directory).expect("remove temporary directory");
+    }
+
+    #[test]
+    fn top_process_widget_keeps_its_independent_position() {
         let mut widget = TopProcessWidget::fallback();
         let original = widget.layout;
-        assert_eq!(original, DEFAULT_LAYOUT);
-        assert!(validate_layout(original).is_ok());
-        widget.refresh();
-        assert_eq!(widget.layout, original);
+        assert_eq!(widget.input_rectangle(), original.input_rectangle());
+        let center = original.point_from_local(original.width * 0.5, original.height * 0.5);
+        assert_eq!(
+            widget.pointer_press(3, center.x, center.y, 2560, 1080),
+            Ok((false, false))
+        );
+        assert_eq!(widget.input_rectangle(), original.input_rectangle());
     }
 }

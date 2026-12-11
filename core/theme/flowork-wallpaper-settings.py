@@ -28,6 +28,17 @@ NIRI_SWAYBG = "/usr/bin/swaybg"
 NIRI_SWAYBG_PID_FILE = "flowork-niri-swaybg.pid"
 
 
+def is_niri_session(environ=None):
+    session_env = os.environ if environ is None else environ
+    if session_env.get("NIRI_SOCKET"):
+        return True
+    return any(
+        entry.strip().casefold() == "niri"
+        for variable in ("XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP", "DESKTOP_SESSION")
+        for entry in session_env.get(variable, "").split(":")
+    )
+
+
 def get_builtin_wallpapers(wallpapers_dir=WALLPAPERS_DIR):
     if not os.path.isdir(wallpapers_dir):
         return []
@@ -640,27 +651,31 @@ def main():
                 print(f"Unable to apply Niri wallpaper: {error}", file=sys.stderr)
                 return 1
             return 0
-        if sys.argv[1] == "--niri" and len(sys.argv) == 2:
-            win = WallpaperManagerWindow(niri_mode=True)
-            win.show_all()
-            Gtk.main()
-            return 0
         if len(sys.argv) != 3 or sys.argv[1] != "--apply":
             print(
-                f"Usage: {sys.argv[0]} [--niri | --niri-apply WALLPAPER_PATH | "
+                f"Usage: {sys.argv[0]} [--niri-apply WALLPAPER_PATH | "
                 "--niri-apply-current | --apply WALLPAPER_PATH]",
                 file=sys.stderr,
             )
             return 2
+        if is_niri_session():
+            try:
+                _apply_niri_wallpaper(sys.argv[2])
+            except (OSError, RuntimeError, ValueError) as error:
+                print(f"Unable to apply Niri wallpaper: {error}", file=sys.stderr)
+                return 1
+            return 0
         if not apply_wallpaper_file(sys.argv[2], restart_service=False):
             print(f"Unable to apply wallpaper: {sys.argv[2]}", file=sys.stderr)
             return 1
         return 0
 
-    win = WallpaperManagerWindow()
-    win.show_all()
-    Gtk.main()
-    return 0
+    print(
+        f"Usage: {sys.argv[0]} --niri-apply WALLPAPER_PATH | "
+        "--niri-apply-current | --apply WALLPAPER_PATH",
+        file=sys.stderr,
+    )
+    return 2
 
 if __name__ == '__main__':
     sys.exit(main())

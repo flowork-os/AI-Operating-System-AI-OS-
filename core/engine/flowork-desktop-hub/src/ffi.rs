@@ -121,6 +121,7 @@ pub struct GdkEventScroll {
 
 #[link(name = "gtk-3")]
 #[link(name = "gdk-3")]
+#[link(name = "gdk_pixbuf-2.0")]
 #[link(name = "cairo")]
 #[link(name = "gobject-2.0")]
 #[link(name = "glib-2.0")]
@@ -169,6 +170,22 @@ extern "C" {
     pub fn gdk_screen_get_default() -> *mut c_void;
     pub fn gdk_screen_get_rgba_visual(screen: *mut c_void) -> *mut c_void;
     pub fn gdk_screen_get_root_window(screen: *mut c_void) -> *mut c_void;
+    pub fn gdk_cairo_set_source_pixbuf(
+        cr: *mut c_void,
+        pixbuf: *mut c_void,
+        pixbuf_x: c_double,
+        pixbuf_y: c_double,
+    );
+    pub fn gdk_pixbuf_new_from_file_at_scale(
+        filename: *const c_char,
+        width: c_int,
+        height: c_int,
+        preserve_aspect_ratio: c_int,
+        error: *mut *mut c_void,
+    ) -> *mut c_void;
+    pub fn gdk_pixbuf_get_width(pixbuf: *mut c_void) -> c_int;
+    pub fn gdk_pixbuf_get_height(pixbuf: *mut c_void) -> c_int;
+    pub fn g_object_unref(object: *mut c_void);
     pub fn gdk_screen_get_width(screen: *mut c_void) -> c_int;
     pub fn gdk_screen_get_height(screen: *mut c_void) -> c_int;
     pub fn gdk_window_lower(window: *mut c_void);

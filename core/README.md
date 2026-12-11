@@ -113,9 +113,9 @@
 * **Masked Legacy Daemons:** Permanently disables conflicting legacy audio services (`pulseaudio`, `fluidsynth`) to prevent ALSA device locking.
 * **Boot-Time Unmute Sentinel (`flowork-audio-init`):** Verifies hardware channels on startup, automatically unmutes audio cards, and validates DSP output.
 
-### 10. Current Snapshot Restore (`flowork-rollback`) & Delta Updates (`flowork-update`)
-* **Current Snapshot Restore:** Fetches `origin/main` and restores only that current snapshot; historical release/tag rollback is disabled. User AI models, connector data, and developer workspace configuration remain protected.
-* **Cryptographic Delta Updates:** Pins the manifest and payloads to the freshly resolved `origin/main` commit. If that commit cannot be resolved, the updater defers instead of using a potentially stale mutable URL. OTA removes obsolete files only when a prior Flowork-managed inventory—or a valid installed manifest used to seed it—confirms the local file still matches its recorded checksum or symlink target.
+### 10. Golden Baseline Rollback (`flowork-rollback`) & Delta Updates (`flowork-update`)
+* **Golden Baseline Rollback:** Instantly restores the OS to release baseline (`RILIS V.1.0.0`) while strictly preserving user AI models in `/opt/floworkos/runtime/`, keys in `connector/data/vault.json`, and developer workspace configurations.
+* **Cryptographic Delta Updates:** Computes local SHA-256 diffs against upstream release manifests, streaming only changed bytes over the wire.
 
 ### 11. Sovereign Live ISO Mastering (`build-live-iso.sh`)
 * **Complete Self-Contained Mastering:** Rebuild a bootable live hybrid ISO directly from the running OS in under 10 minutes.

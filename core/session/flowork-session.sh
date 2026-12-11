@@ -258,7 +258,7 @@ if [ ! -e "$HOME/.local/bin/flowork-profile" ]; then
 fi
 
 cat << 'EOF_WHISKER' > "$HOME/.config/xfce4/panel/whiskermenu-1.rc"
-favorites=flowork-cyber-hub.desktop,flowork-stealth.desktop,flowork-connector.desktop,gputaskman.desktop,nemo.desktop,google-chrome.desktop,flowork-settings.desktop,flowork-wallpaper-settings.desktop,code.desktop,flowork-screenshot.desktop
+favorites=flowork-cyber-hub.desktop,flowork-stealth.desktop,flowork-connector.desktop,gputaskman.desktop,nemo.desktop,google-chrome.desktop,flowork-settings.desktop,code.desktop,flowork-screenshot.desktop
 recent=flowork-cyber-hub.desktop,flowork-connector.desktop,nemo.desktop,google-chrome.desktop,flowork-settings.desktop
 button-title=
 button-icon=/usr/share/icons/flowork/flowork-emblem.svg

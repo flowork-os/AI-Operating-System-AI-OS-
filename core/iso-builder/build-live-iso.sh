@@ -458,7 +458,10 @@ check_prerequisites() {
     for desktop_component in \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/Cargo.toml" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/main.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/ffi.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/desktop_scene.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/wallpaper_widget.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/chrome_profile_widget.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/music_widget.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/system_stats_widget.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/top_process_widget.rs" \

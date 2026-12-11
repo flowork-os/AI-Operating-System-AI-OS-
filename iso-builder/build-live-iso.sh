@@ -455,6 +455,70 @@ check_prerequisites() {
             return 1
         fi
     done
+    for desktop_component in \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/Cargo.toml" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/main.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/ffi.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/desktop_scene.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/wallpaper_widget.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/chrome_profile_widget.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/music_widget.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/system_stats_widget.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/top_process_widget.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/widget_geometry.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/assets/tengah-desktop/manifest.json"; do
+        if [ ! -f "$desktop_component" ]; then
+            echo "│ [✗] Missing Rust desktop widget or artwork component: ${desktop_component}"
+            return 1
+        fi
+    done
+    local desktop_asset_root="${FLOWORK_ROOT}/engine/flowork-desktop-hub/assets/tengah-desktop"
+    if ! python3 - "${desktop_asset_root}/manifest.json" "$desktop_asset_root" <<'PY_DESKTOP_ASSETS'
+import json
+import pathlib
+import sys
+
+manifest_path = pathlib.Path(sys.argv[1])
+asset_root = pathlib.Path(sys.argv[2]).resolve()
+try:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    layers = manifest.get("layers")
+    if not isinstance(layers, list) or not layers:
+        raise ValueError("manifest has no layers")
+    missing = []
+    for layer in layers:
+        if not isinstance(layer, dict):
+            raise ValueError("manifest contains an invalid layer")
+        glow = layer.get("glow")
+        if not isinstance(glow, dict):
+            raise ValueError("layer glow metadata is missing")
+        for relative in (layer.get("file"), glow.get("file")):
+            if not isinstance(relative, str):
+                raise ValueError("layer or glow file path is missing")
+            asset = (asset_root / relative).resolve()
+            try:
+                asset.relative_to(asset_root)
+            except ValueError:
+                missing.append(relative)
+            else:
+                if not asset.is_file():
+                    missing.append(relative)
+    if missing:
+        raise FileNotFoundError(", ".join(missing))
+except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+    print(f"Desktop artwork manifest is incomplete: {error}", file=sys.stderr)
+    sys.exit(1)
+PY_DESKTOP_ASSETS
+    then
+        echo "│ [✗] Desktop artwork assets are not ready for the Live ISO."
+        return 1
+    fi
+    if ! grep -Fqx 'ExecStart=/opt/floworkos/bin/flowork-desktop-hub' \
+        "${FLOWORK_ROOT}/system/systemd-user/flowork-motion-ambient.service"; then
+        echo "│ [✗] Canonical desktop service does not start flowork-desktop-hub!"
+        return 1
+    fi
+    echo "│ [✓] Rust Desktop Widgets, Glass Artwork & Service : OK"
     if [ ! -f "${FLOWORK_ROOT}/system/tmpfiles.d/flowork.conf" ] \
         || [ ! -f "${FLOWORK_ROOT}/policies/mesh.toml" ] \
         || [ ! -f "${FLOWORK_ROOT}/system/kernel/nvidia-595.99.02-linux-7.3-drm-ibt.patch" ] \
@@ -560,7 +624,11 @@ check_prerequisites() {
         return 1
     fi
     local demucs_revision
-    IFS= read -r demucs_revision < "$demucs_revision_file"
+    demucs_revision="$(<"$demucs_revision_file")"
+    if [ -z "$demucs_revision" ]; then
+        echo "│ [✗] Local HTDemucs model revision is empty."
+        return 1
+    fi
     local demucs_snapshot="${demucs_cache}/snapshots/${demucs_revision}"
     local demucs_checkpoint_found=0
     local demucs_checkpoint
@@ -730,6 +798,17 @@ for cfg in configs_to_sync:
     if os.path.exists(src_cfg):
         for t in targets:
             shutil.copytree(src_cfg, f"{t}/.config/{cfg}", dirs_exist_ok=True)
+
+print("   → Preserving Flowork desktop widget layouts and player preferences...")
+widget_settings = ("music-player.json", "system-stats.json", "top-processes.json")
+for filename in widget_settings:
+    source = f"{src_home}/.config/floworkos/widgets/{filename}"
+    if not os.path.isfile(source):
+        continue
+    for t in targets:
+        destination_dir = f"{t}/.config/floworkos/widgets"
+        os.makedirs(destination_dir, exist_ok=True)
+        shutil.copy2(source, f"{destination_dir}/{filename}")
 
 print("   → Enforcing Adwaita GTK and XFCE theme settings...")
 for t in targets:
@@ -940,6 +1019,19 @@ for w in glob.glob(f"{src_home}/.config/systemd/user/*/*.service"):
             os.symlink(linkto, target_path)
         else:
             shutil.copy2(w, target_path)
+
+desktop_unit_source = "/opt/floworkos/system/systemd-user/flowork-motion-ambient.service"
+if not os.path.isfile(desktop_unit_source):
+    raise SystemExit(f"Required Rust desktop user unit is missing: {desktop_unit_source}")
+shutil.copy2(desktop_unit_source, "/etc/systemd/user/flowork-motion-ambient.service")
+for t in targets:
+    desktop_unit = f"{t}/.config/systemd/user/flowork-motion-ambient.service"
+    shutil.copy2(desktop_unit_source, desktop_unit)
+    for target in ("default.target.wants", "graphical-session.target.wants"):
+        want = f"{t}/.config/systemd/user/{target}/flowork-motion-ambient.service"
+        if os.path.lexists(want):
+            os.remove(want)
+        os.symlink("../flowork-motion-ambient.service", want)
 
 router_unit_source = "/opt/floworkos/system/systemd/9router.service"
 if not os.path.isfile(router_unit_source):

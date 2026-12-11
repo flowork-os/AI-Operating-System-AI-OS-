@@ -113,6 +113,7 @@ Dual licensed under **Apache License 2.0** and **MIT License** (embedded fonts u
 | **`edge-tts` (7.3.1), `tabulate` (0.10.0) & async HTTP deps** | `rany2/edge-tts`, `astanin/python-tabulate`, `aio-libs` | LGPL-3.0, MIT, Apache-2.0, PSF-2.0 | [`licenses/python-dist-packages/`](licenses/python-dist-packages/) |
 | **Founder Suite Skill** | Jake Schincariol ([Jakeschincariol/founder-skill](https://github.com/Jakeschincariol/founder-skill)) | MIT | [`licenses/skills-founder-suite/NOTICE.md`](licenses/skills-founder-suite/NOTICE.md) |
 | **Last30Days Skill** | `mvanhorn` ([mvanhorn/last30days-skill](https://github.com/mvanhorn/last30days-skill)) with pure-Python `bird_x.py` X client | MIT | [`licenses/skills-last30days/`](licenses/skills-last30days/) |
+| **WhiteSur Icon Theme, Cursors & GTK Theme** | Vince Liuice ([vinceliuice/WhiteSur-icon-theme](https://github.com/vinceliuice/WhiteSur-icon-theme)) | GPL-3.0 | [`licenses/whitesur-theme/COPYING`](licenses/whitesur-theme/COPYING) |
 
 ---
 

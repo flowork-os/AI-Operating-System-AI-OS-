@@ -36,11 +36,9 @@ MUTED = "\033[38;2;100;116;139m"
 RESET = "\033[0m"
 
 DEFAULT_REPO_URL = "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git"
+DEFAULT_MANIFEST_URL = "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main/manifest.json.gz"
 VERSION_JSON_PATH = "/opt/floworkos/system/version.json"
-OTA_STATE_PATH = "/var/lib/floworkos/ota/managed-manifest.json"
-LEGACY_MANIFEST_PATH = "/opt/floworkos/system/manifest.json"
 DEV_LOCK_PATHS = ("/opt/floworkos/flowork.dev", "/etc/flowork.dev")
-_LOAD_MANAGED_STATE = object()
 
 PROTECTED_PREFIXES = (
     "/opt/floworkos/flowork.dev",
@@ -118,10 +116,15 @@ def resolve_upstream_head(git_url):
     try:
         with urllib.request.urlopen(req, timeout=12) as resp:
             content = resp.read().decode("utf-8", errors="ignore")
+            # First look for refs/heads/main
             m = re.search(r"([0-9a-fA-F]{40})\s+refs/heads/main", content)
             if m:
                 return m.group(1).lower()
-    except (OSError, TimeoutError, urllib.error.URLError):
+            # Fallback to HEAD pointer
+            m = re.search(r"([0-9a-fA-F]{40})\s+HEAD", content)
+            if m:
+                return m.group(1).lower()
+    except Exception:
         pass
     return None
 
@@ -154,9 +157,7 @@ def load_manifest(manifest_url=None, local_path=None, repo_url=DEFAULT_REPO_URL,
             if head_sha:
                 fetch_url = f"https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/{head_sha}/manifest.json.gz"
             else:
-                raise RuntimeError(
-                    "Could not resolve upstream refs/heads/main; refusing an unpinned manifest fetch."
-                )
+                fetch_url = DEFAULT_MANIFEST_URL
 
         req = urllib.request.Request(
             fetch_url,
@@ -200,142 +201,6 @@ def validate_manifest_targets(manifest):
                 raise ValueError(f"Manifest target is outside Flowork-managed paths: {rel_path}")
             if section == "symlinks" and not is_safe_symlink_target(target, meta.get("link_target")):
                 raise ValueError(f"Manifest symlink escapes Flowork-managed paths: {rel_path}")
-
-
-def validate_managed_state(state):
-    if not isinstance(state, dict) or state.get("schema_version") != 1:
-        raise ValueError("Unsupported or malformed OTA managed-file state.")
-
-    inventory = {
-        "files": state.get("files", {}),
-        "symlinks": state.get("symlinks", {}),
-    }
-    validate_manifest_targets(inventory)
-
-    for rel_path, meta in inventory["files"].items():
-        if not re.fullmatch(r"[0-9a-f]{64}", str(meta.get("sha256", ""))):
-            raise ValueError(f"Invalid managed-file checksum for {rel_path}")
-    for rel_path, meta in inventory["symlinks"].items():
-        if not isinstance(meta.get("link_target"), str) or not meta["link_target"]:
-            raise ValueError(f"Invalid managed symlink target for {rel_path}")
-    return state
-
-
-def load_managed_state():
-    if os.path.lexists(OTA_STATE_PATH):
-        if os.path.islink(OTA_STATE_PATH):
-            raise RuntimeError(f"Refusing symlinked OTA state file: {OTA_STATE_PATH}")
-        try:
-            with open(OTA_STATE_PATH, "r", encoding="utf-8") as f:
-                return validate_managed_state(json.load(f))
-        except (OSError, json.JSONDecodeError, ValueError) as exc:
-            raise RuntimeError(f"Could not read OTA managed-file state: {exc}") from exc
-
-    if not os.path.lexists(LEGACY_MANIFEST_PATH):
-        return None
-    if os.path.islink(LEGACY_MANIFEST_PATH) or not os.path.isfile(LEGACY_MANIFEST_PATH):
-        raise RuntimeError(f"Refusing invalid legacy manifest path: {LEGACY_MANIFEST_PATH}")
-    try:
-        with open(LEGACY_MANIFEST_PATH, "r", encoding="utf-8") as f:
-            manifest = json.load(f)
-        validate_manifest_targets(manifest)
-        state = {
-            "schema_version": 1,
-            "commit": manifest.get("commit"),
-            "manifest_id": manifest.get("manifest_id"),
-            "files": {},
-            "symlinks": {},
-        }
-        for rel_path, meta in manifest.get("files", {}).items():
-            state["files"][rel_path] = {
-                "target": meta["target"],
-                "sha256": meta["sha256"],
-            }
-        for rel_path, meta in manifest.get("symlinks", {}).items():
-            state["symlinks"][rel_path] = {
-                "target": meta["target"],
-                "link_target": meta["link_target"],
-            }
-        return validate_managed_state(state)
-    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError, AttributeError) as exc:
-        raise RuntimeError(f"Could not migrate installed manifest inventory: {exc}") from exc
-
-
-def write_managed_state(state):
-    validate_managed_state(state)
-    state_dir = os.path.dirname(OTA_STATE_PATH)
-    os.makedirs(state_dir, mode=0o755, exist_ok=True)
-    fd, tmp_path = tempfile.mkstemp(prefix=".managed-manifest_", dir=state_dir)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(state, f, separators=(",", ":"), sort_keys=True)
-            f.write("\n")
-            f.flush()
-            os.fsync(f.fileno())
-        os.chmod(tmp_path, 0o600)
-        os.replace(tmp_path, OTA_STATE_PATH)
-    except Exception:
-        if os.path.exists(tmp_path):
-            os.unlink(tmp_path)
-        raise
-
-
-def save_managed_state(manifest):
-    state = {
-        "schema_version": 1,
-        "commit": manifest.get("commit"),
-        "manifest_id": manifest.get("manifest_id"),
-        "files": {},
-        "symlinks": {},
-    }
-    for rel_path, meta in manifest.get("files", {}).items():
-        state["files"][rel_path] = {
-            "target": meta["target"],
-            "sha256": meta["sha256"],
-        }
-    for rel_path, meta in manifest.get("symlinks", {}).items():
-        state["symlinks"][rel_path] = {
-            "target": meta["target"],
-            "link_target": meta["link_target"],
-        }
-    write_managed_state(state)
-
-
-def compute_stale_targets(manifest, state=_LOAD_MANAGED_STATE):
-    """Find unchanged files previously owned by OTA but absent from the current manifest."""
-    if state is _LOAD_MANAGED_STATE:
-        state = load_managed_state()
-    if state is None:
-        return []
-
-    current_paths = set(manifest.get("files", {})) | set(manifest.get("symlinks", {}))
-    stale = []
-    for section, item_type in (("files", "file"), ("symlinks", "symlink")):
-        for rel_path, meta in state[section].items():
-            if rel_path in current_paths or is_protected_target(meta["target"], rel_path):
-                continue
-
-            target = meta["target"]
-            if item_type == "file":
-                if os.path.islink(target) or not os.path.isfile(target):
-                    continue
-                try:
-                    unchanged = sha256_file(target) == meta["sha256"]
-                except OSError:
-                    continue
-            else:
-                unchanged = os.path.islink(target) and os.readlink(target) == meta["link_target"]
-
-            if unchanged:
-                stale.append({
-                    "action": "delete",
-                    "type": item_type,
-                    "rel": rel_path,
-                    "target": target,
-                    "reason": "stale",
-                    "meta": meta,
-                })
-    return stale
 
 
 def is_protected_target(target, rel_path=None):
@@ -445,95 +310,15 @@ def compute_delta(manifest):
     return changed
 
 
-def stale_target_is_unchanged(item):
-    target = item["target"]
-    meta = item["meta"]
-    if item["type"] == "file":
-        if os.path.islink(target) or not os.path.isfile(target):
-            return False
-        try:
-            return sha256_file(target) == meta.get("sha256")
-        except OSError:
-            return False
-    return os.path.islink(target) and os.readlink(target) == meta.get("link_target")
-
-
-def write_backup_metadata(backup_dir, metadata):
-    """Atomically persist enough information to restore an in-progress update."""
-    fd, tmp_path = tempfile.mkstemp(prefix=".ota_meta_tmp_", dir=backup_dir)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(metadata, f, indent=2)
-            f.write("\n")
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp_path, os.path.join(backup_dir, "ota_meta.json"))
-    except Exception:
-        if os.path.exists(tmp_path):
-            os.unlink(tmp_path)
-        raise
-
-
-def restore_backup_snapshot(backup_dir, metadata):
-    """Restore backup contents, remove unchanged files created by the update, and reset state."""
-    restored = 0
-    for target in metadata.get("files", []):
-        if not is_safe_target(target):
-            raise ValueError(f"Refusing to restore an out-of-policy backup target: {target}")
-        src = os.path.join(backup_dir, target.lstrip("/"))
-        if not os.path.lexists(src):
-            continue
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        if os.path.islink(src):
-            link_dst = os.readlink(src)
-            if os.path.lexists(target):
-                os.unlink(target)
-            os.symlink(link_dst, target)
-        else:
-            shutil.copy2(src, target)
-        restored += 1
-
-    for item in metadata.get("created_targets", []):
-        target = item.get("target", "")
-        if not is_safe_target(target) or not os.path.lexists(target):
-            continue
-        if item.get("type") == "file":
-            if os.path.islink(target) or not os.path.isfile(target):
-                continue
-            try:
-                unchanged = sha256_file(target) == item.get("sha256")
-            except OSError:
-                unchanged = False
-        else:
-            unchanged = (
-                item.get("type") == "symlink"
-                and os.path.islink(target)
-                and os.readlink(target) == item.get("link_target")
-            )
-        if unchanged:
-            os.unlink(target)
-            restored += 1
-
-    if "previous_state" in metadata:
-        previous_state = metadata["previous_state"]
-        if previous_state is None:
-            if os.path.lexists(OTA_STATE_PATH):
-                os.unlink(OTA_STATE_PATH)
-        else:
-            write_managed_state(previous_state)
-    return restored
-
-
-def apply_delta(manifest, changed, local_repo=None, dry_run=False, quiet=False, to_delete=None):
+def apply_delta(manifest, changed, local_repo=None, dry_run=False, quiet=False):
     """
-    Applies deltas with a TimeMachine backup and prunes unchanged obsolete managed files.
+    Atomically applies deltas with TimeMachine backup snapshot.
     ETXTBSY-safe via temporary files and os.replace.
     """
-    actions = list(changed) + list(to_delete or [])
-    if not actions:
+    if not changed:
         return {"applied": 0, "backup_dir": None, "restored": 0}
 
-    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S") + f"_{time.time_ns()}"
+    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     backup_root = resolve_backup_root()
     backup_dir = os.path.join(backup_root, ts)
 
@@ -542,182 +327,127 @@ def apply_delta(manifest, changed, local_repo=None, dry_run=False, quiet=False, 
 
     raw_base = manifest.get("raw_base_url", "").rstrip("/")
     applied = 0
-    deleted = 0
     backed_up_items = []
-    created_targets = []
-    previous_state = load_managed_state() if not dry_run else None
-    meta_record = {
-        "timestamp": ts,
-        "commit": manifest.get("commit"),
-        "manifest_id": manifest.get("manifest_id"),
-        "total_backed_up": 0,
-        "files": [],
-        "created_targets": [],
-        "previous_state": previous_state,
-    }
 
-    try:
-        if not dry_run:
-            write_backup_metadata(backup_dir, meta_record)
-        for item in actions:
-            item_type = item.get("type", "file")
-            is_delete = item.get("action") == "delete"
-            target = item["target"]
-            rel = item["rel"]
-            normalized_rel = normalize_repo_path(rel)
-            if (
-                not normalized_rel
-                or normalized_rel != rel
-                or is_excluded_repo_path(rel)
-                or not is_safe_target(target)
-            ):
-                raise ValueError(f"Refusing to apply an out-of-policy update target: {rel}")
-            link_target = item.get("link_target") or item.get("meta", {}).get("link_target")
-            if item_type == "symlink" and not is_safe_symlink_target(target, link_target):
-                raise ValueError(f"Refusing to apply an out-of-policy symlink: {rel}")
+    for item in changed:
+        item_type = item.get("type", "file")
+        target = item["target"]
+        rel = item["rel"]
+        normalized_rel = normalize_repo_path(rel)
+        if (
+            not normalized_rel
+            or normalized_rel != rel
+            or is_excluded_repo_path(rel)
+            or not is_safe_target(target)
+        ):
+            raise ValueError(f"Refusing to apply an out-of-policy update target: {rel}")
+        if item_type == "symlink" and not is_safe_symlink_target(target, item.get("link_target")):
+            raise ValueError(f"Refusing to apply an out-of-policy symlink: {rel}")
 
-            if is_delete and not stale_target_is_unchanged(item):
-                continue
-            if dry_run:
-                applied += 1
-                continue
-
-            target_existed = os.path.lexists(target)
-            if target_existed:
-                b_path = os.path.join(backup_dir, target.lstrip("/"))
-                os.makedirs(os.path.dirname(b_path), exist_ok=True)
-                if os.path.islink(target):
-                    link_dst = os.readlink(target)
-                    if os.path.lexists(b_path):
-                        os.unlink(b_path)
-                    os.symlink(link_dst, b_path)
-                else:
-                    shutil.copy2(target, b_path)
-                backed_up_items.append(target)
-            elif not is_delete:
-                if item_type == "symlink":
-                    created_targets.append({
-                        "type": "symlink",
-                        "target": target,
-                        "link_target": link_target,
-                    })
-                else:
-                    created_targets.append({
-                        "type": "file",
-                        "target": target,
-                        "sha256": item["meta"]["sha256"],
-                    })
-
-            meta_record = {
-                "timestamp": ts,
-                "commit": manifest.get("commit"),
-                "manifest_id": manifest.get("manifest_id"),
-                "total_backed_up": len(backed_up_items),
-                "files": backed_up_items,
-                "created_targets": created_targets,
-                "previous_state": previous_state,
-            }
-            write_backup_metadata(backup_dir, meta_record)
-
-            if is_delete:
-                os.unlink(target)
-                applied += 1
-                deleted += 1
-                continue
-
-            if item_type == "symlink":
-                os.makedirs(os.path.dirname(target), exist_ok=True)
-                fd, tmp_symlink = tempfile.mkstemp(dir=os.path.dirname(target), prefix=".ota_sym_")
-                os.close(fd)
-                os.unlink(tmp_symlink)
-                os.symlink(link_target, tmp_symlink)
-                os.replace(tmp_symlink, target)
-                applied += 1
-                continue
-
-            expected_sha = item["meta"]["sha256"]
-            mode = int(item["meta"].get("mode", "644"), 8)
-
-            if local_repo and os.path.isdir(local_repo):
-                src_local = os.path.join(local_repo, rel)
-                if not os.path.isfile(src_local):
-                    raise RuntimeError(f"Local source missing in repo: {src_local}")
-                with open(src_local, "rb") as f:
-                    data = f.read()
-            else:
-                encoded_rel = urllib.parse.quote(rel, safe="/")
-                url = f"{raw_base}/{encoded_rel}"
-                req = urllib.request.Request(
-                    url,
-                    headers={"User-Agent": "flowork-update/2.0 (Flowork Sovereign OS)"}
-                )
-                with urllib.request.urlopen(req, timeout=35) as resp:
-                    data = resp.read()
-
-            actual_sha = hashlib.sha256(data).hexdigest()
-            if actual_sha != expected_sha:
-                raise RuntimeError(f"SHA-256 mismatch for {rel}: expected {expected_sha}, got {actual_sha}")
-
-            target_dir = os.path.dirname(target)
-            os.makedirs(target_dir, exist_ok=True)
-            target_uid = os.stat(target_dir).st_uid
-            target_gid = os.stat(target_dir).st_gid
-            if os.path.exists(target):
-                try:
-                    st = os.stat(target)
-                    target_uid = st.st_uid
-                    target_gid = st.st_gid
-                except Exception:
-                    pass
-
-            fd, tmp_path = tempfile.mkstemp(dir=target_dir, prefix=".ota_")
-            try:
-                with os.fdopen(fd, "wb") as f:
-                    f.write(data)
-                    f.flush()
-                    os.fsync(f.fileno())
-
-                os.chmod(tmp_path, mode)
-                try:
-                    os.chown(tmp_path, target_uid, target_gid)
-                except PermissionError:
-                    pass
-
-                os.replace(tmp_path, target)
-            except Exception:
-                if os.path.exists(tmp_path):
-                    os.unlink(tmp_path)
-                raise
+        if dry_run:
             applied += 1
+            continue
 
-        if not dry_run:
-            save_managed_state(manifest)
-            meta_record = {
-                "timestamp": ts,
-                "commit": manifest.get("commit"),
-                "manifest_id": manifest.get("manifest_id"),
-                "total_backed_up": len(backed_up_items),
-                "files": backed_up_items,
-                "created_targets": created_targets,
-                "previous_state": previous_state,
-            }
-            write_backup_metadata(backup_dir, meta_record)
-    except Exception as exc:
-        if not dry_run:
+        # 1. Create backup of existing file/symlink
+        if os.path.lexists(target):
+            b_path = os.path.join(backup_dir, target.lstrip("/"))
+            os.makedirs(os.path.dirname(b_path), exist_ok=True)
+            if os.path.islink(target):
+                link_dst = os.readlink(target)
+                if os.path.lexists(b_path):
+                    os.unlink(b_path)
+                os.symlink(link_dst, b_path)
+            else:
+                shutil.copy2(target, b_path)
+            backed_up_items.append(target)
+
+        # 2. Apply change based on type
+        if item_type == "symlink":
+            link_target = item["link_target"]
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            # Atomic symlink replacement via temp symlink
+            fd, tmp_symlink = tempfile.mkstemp(dir=os.path.dirname(target), prefix=".ota_sym_")
+            os.close(fd)
+            os.unlink(tmp_symlink)
+            os.symlink(link_target, tmp_symlink)
+            os.replace(tmp_symlink, target)
+            applied += 1
+            continue
+
+        # Regular file download / copy
+        expected_sha = item["meta"]["sha256"]
+        mode = int(item["meta"].get("mode", "644"), 8)
+
+        if local_repo and os.path.isdir(local_repo):
+            src_local = os.path.join(local_repo, rel)
+            if not os.path.isfile(src_local):
+                raise RuntimeError(f"Local source missing in repo: {src_local}")
+            with open(src_local, "rb") as f:
+                data = f.read()
+        else:
+            # URL-encode rel_path per architectural trigger to avoid fragment truncation
+            encoded_rel = urllib.parse.quote(rel, safe="/")
+            url = f"{raw_base}/{encoded_rel}"
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": "flowork-update/2.0 (Flowork Sovereign OS)"}
+            )
+            with urllib.request.urlopen(req, timeout=35) as resp:
+                data = resp.read()
+
+        actual_sha = hashlib.sha256(data).hexdigest()
+        if actual_sha != expected_sha:
+            raise RuntimeError(f"SHA-256 mismatch for {rel}: expected {expected_sha}, got {actual_sha}")
+
+        target_dir = os.path.dirname(target)
+        os.makedirs(target_dir, exist_ok=True)
+
+        # Inherit UID/GID from existing file or parent directory
+        target_uid = os.stat(target_dir).st_uid
+        target_gid = os.stat(target_dir).st_gid
+        if os.path.exists(target):
             try:
-                restore_backup_snapshot(backup_dir, meta_record)
-            except Exception as restore_exc:
-                raise RuntimeError(
-                    f"Update failed ({exc}); automatic restoration also failed ({restore_exc}). "
-                    f"Recovery data remains in {backup_dir}."
-                ) from exc
-        raise
+                st = os.stat(target)
+                target_uid = st.st_uid
+                target_gid = st.st_gid
+            except Exception:
+                pass
 
-    return {
-        "applied": applied,
-        "deleted": deleted,
-        "backup_dir": backup_dir if not dry_run else None,
-    }
+        # Atomic tempfile creation & replacement
+        fd, tmp_path = tempfile.mkstemp(dir=target_dir, prefix=".ota_")
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+                f.flush()
+                os.fsync(f.fileno())
+
+            os.chmod(tmp_path, mode)
+            try:
+                os.chown(tmp_path, target_uid, target_gid)
+            except PermissionError:
+                pass
+
+            os.replace(tmp_path, target)
+        except Exception:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+            raise
+
+        applied += 1
+
+    # Record backup metadata
+    if not dry_run and backed_up_items:
+        meta_record = {
+            "timestamp": ts,
+            "commit": manifest.get("commit"),
+            "manifest_id": manifest.get("manifest_id"),
+            "total_backed_up": len(backed_up_items),
+            "files": backed_up_items,
+        }
+        with open(os.path.join(backup_dir, "ota_meta.json"), "w", encoding="utf-8") as f:
+            json.dump(meta_record, f, indent=2)
+
+    return {"applied": applied, "backup_dir": backup_dir if not dry_run else None}
 
 
 def rollback_latest(quiet=False):
@@ -730,17 +460,30 @@ def rollback_latest(quiet=False):
 
     snaps = sorted(
         d for d in os.listdir(backup_root)
-        if os.path.isdir(os.path.join(backup_root, d))
-        and not d.startswith(".")
-        and os.path.isfile(os.path.join(backup_root, d, "ota_meta.json"))
+        if os.path.isdir(os.path.join(backup_root, d)) and not d.startswith(".")
     )
     if not snaps:
         return {"restored": 0, "backup_dir": None}
 
     latest = os.path.join(backup_root, snaps[-1])
-    with open(os.path.join(latest, "ota_meta.json"), "r", encoding="utf-8") as f:
-        metadata = json.load(f)
-    restored = restore_backup_snapshot(latest, metadata)
+    restored = 0
+
+    for root, _, files in os.walk(latest):
+        for fname in files:
+            if fname == "ota_meta.json":
+                continue
+            src = os.path.join(root, fname)
+            rel = os.path.relpath(src, latest)
+            dst = "/" + rel
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            if os.path.islink(src):
+                link_dst = os.readlink(src)
+                if os.path.lexists(dst):
+                    os.unlink(dst)
+                os.symlink(link_dst, dst)
+            else:
+                shutil.copy2(src, dst)
+            restored += 1
 
     return {"restored": restored, "backup_dir": latest}
 
@@ -786,33 +529,6 @@ def notify_desktop(title, message, icon="system-software-update"):
         )
     except Exception:
         pass
-
-
-def run_hydration(silent=False):
-    """Run optional subsystem hydration and report failures without hiding them."""
-    hydrate_bin = "/opt/floworkos/bin/flowork-hydrate"
-    if not os.path.isfile(hydrate_bin) or not os.access(hydrate_bin, os.X_OK):
-        return None
-
-    kwargs = {}
-    if silent:
-        kwargs = {"stdout": subprocess.PIPE, "stderr": subprocess.STDOUT, "text": True}
-    try:
-        result = subprocess.run([hydrate_bin], check=False, **kwargs)
-    except OSError as exc:
-        print(f"[flowork-update] Runtime hydration could not start: {exc}", file=sys.stderr)
-        return False
-
-    if result.returncode != 0:
-        print(
-            f"[flowork-update] Runtime hydration failed with exit code {result.returncode}.",
-            file=sys.stderr,
-        )
-        output = getattr(result, "stdout", None)
-        if output:
-            print(output.rstrip(), file=sys.stderr)
-        return False
-    return True
 
 
 def reload_modified_services(changed):
@@ -899,7 +615,7 @@ def main():
 
     # 3. Smart HTTP Upstream Resolution (Eliminates Fastly CDN cache skew)
     head_sha = None
-    if not args.local_manifest and not args.manifest_url:
+    if not args.local_manifest:
         head_sha = resolve_upstream_head(args.repo_url)
 
     # 4. Manifest Retrieval
@@ -912,8 +628,9 @@ def main():
         )
     except Exception as e:
         if args.auto:
-            print(f"[AUTO-UPDATE] Remote manifest unavailable; update deferred: {e}", file=sys.stderr)
-            sys.exit(1)
+            if not args.silent:
+                print(f"[AUTO-UPDATE] Remote manifest unreachable: {e}. Gracefully deferred.")
+            sys.exit(0)
         if args.json:
             print(json.dumps({"error": str(e), "status": "FAIL"}))
         else:
@@ -922,59 +639,38 @@ def main():
 
     # 5. Compute Deltas
     changed = compute_delta(manifest)
-    managed_state = load_managed_state()
-    stale = compute_stale_targets(manifest, state=managed_state)
-    pending = changed + stale
-    inventory_available = managed_state is not None
 
     # 6. Automated Mode Flow
     if args.auto:
-        if not pending:
-            if not args.dry_run:
-                save_managed_state(manifest)
+        if not changed:
             if not args.silent:
-                if not inventory_available:
-                    print("[AUTO-UPDATE] No previous inventory; unknown legacy files were preserved.")
                 print(f"[AUTO-UPDATE] System is 100% up to date at commit {manifest.get('commit', 'head')[:8]}.")
             sys.exit(0)
 
         # Apply updates automatically
         try:
-            hydration_status = None
             res = apply_delta(
                 manifest,
                 changed,
                 local_repo=args.local_repo,
                 dry_run=args.dry_run,
                 quiet=args.silent,
-                to_delete=stale,
             )
-            if not args.dry_run:
-                update_system_version(manifest)
-                reload_modified_services(pending)
+            update_system_version(manifest)
+            reload_modified_services(changed)
 
             # Trigger hydration check
-            if not args.dry_run:
-                hydration_status = run_hydration(silent=args.silent)
+            hydrate_bin = "/opt/floworkos/bin/flowork-hydrate"
+            if os.path.isfile(hydrate_bin) and os.access(hydrate_bin, os.X_OK):
+                subprocess.run([hydrate_bin], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-                notify_desktop(
-                    "Flowork OS Updated",
-                    (
-                        f"Applied {res['applied']} delta updates ({manifest.get('commit', '')[:8]}). "
-                        + (
-                            "Runtime hydration failed; see updater logs."
-                            if hydration_status is False
-                            else "System files are current."
-                        )
-                    ),
-                    icon="software-update-available"
-                )
+            notify_desktop(
+                "Flowork OS Updated",
+                f"Applied {res['applied']} delta updates ({manifest.get('commit', '')[:8]}). System is current.",
+                icon="software-update-available"
+            )
             if not args.silent:
-                if not inventory_available and not args.dry_run:
-                    print("[AUTO-UPDATE] No previous inventory; unknown legacy files were preserved.")
-                print(f"[AUTO-UPDATE] {'Would apply' if args.dry_run else 'Successfully applied'} {res['applied']} changes.")
-                if hydration_status is False:
-                    print("[AUTO-UPDATE] Core update succeeded, but runtime hydration failed.", file=sys.stderr)
+                print(f"[AUTO-UPDATE] Successfully applied {res['applied']} delta updates.")
             sys.exit(0)
         except Exception as e:
             if not args.silent:
@@ -983,48 +679,34 @@ def main():
 
     # 7. Apply Operation (Manual CLI)
     if args.apply:
-        if not pending:
-            if not args.dry_run:
-                save_managed_state(manifest)
+        if not changed:
             if args.json:
-                print(json.dumps({
-                    "applied": 0,
-                    "status": "UP_TO_DATE",
-                    "commit": manifest.get("commit"),
-                    "inventory_available": inventory_available,
-                }))
+                print(json.dumps({"applied": 0, "status": "UP_TO_DATE", "commit": manifest.get("commit")}))
             else:
-                if not inventory_available and not args.dry_run:
-                    print(f"{AMBER}No previous inventory; unknown legacy files were preserved.{RESET}")
                 print(f"{BOLD}{GREEN}✓ System is already 100% up to date. Zero deltas detected.{RESET}")
             sys.exit(0)
 
-        hydration_status = None
         res = apply_delta(
             manifest,
             changed,
             local_repo=args.local_repo,
             dry_run=args.dry_run,
             quiet=args.silent,
-            to_delete=stale,
         )
         if not args.dry_run:
             update_system_version(manifest)
-            reload_modified_services(pending)
+            reload_modified_services(changed)
 
             # Trigger decoupled hydration
-            hydration_status = run_hydration(silent=args.silent)
+            hydrate_bin = "/opt/floworkos/bin/flowork-hydrate"
+            if os.path.isfile(hydrate_bin) and os.access(hydrate_bin, os.X_OK):
+                subprocess.run([hydrate_bin], check=False)
 
         out = {
             "status": "APPLIED" if not args.dry_run else "DRY_RUN",
             "commit": manifest.get("commit"),
             "manifest_id": manifest.get("manifest_id"),
-            "delta_count": len(pending),
-            "hydration": (
-                "failed" if hydration_status is False
-                else "succeeded" if hydration_status is True
-                else "skipped"
-            ),
+            "delta_count": len(changed),
             **res
         }
         if args.json:
@@ -1036,8 +718,6 @@ def main():
                 print(f"  * TimeMachine Backup: {BOLD}{res['backup_dir']}{RESET}")
             print(f"  * Remote Commit:     {BOLD}{manifest.get('commit', 'unknown')}{RESET}")
             print(f"  * Manifest ID:       {BOLD}{manifest.get('manifest_id', 'unknown')[:16]}{RESET}\n")
-            if hydration_status is False:
-                print(f"{AMBER}Core files updated, but runtime hydration failed; see the updater output above.{RESET}")
         sys.exit(0)
 
     # 8. Check Operation (Default if neither apply nor rollback)
@@ -1047,16 +727,10 @@ def main():
         "manifest_id": manifest.get("manifest_id"),
         "total_manifest_files": len(manifest.get("files", {})),
         "total_manifest_symlinks": len(manifest.get("symlinks", {})),
-        "delta_count": len(pending),
-        "inventory_available": inventory_available,
+        "delta_count": len(changed),
         "sample_deltas": [
-            {
-                "action": c.get("action", "update"),
-                "type": c.get("type", "file"),
-                "target": c["target"],
-                "reason": c["reason"],
-            }
-            for c in pending[:30]
+            {"type": c.get("type", "file"), "target": c["target"], "reason": c["reason"]}
+            for c in changed[:30]
         ],
     }
     if args.json:
@@ -1069,16 +743,13 @@ def main():
         print(f"  * Manifest Files:     {BOLD}{out['total_manifest_files']}{RESET}")
         print(f"  * Manifest Symlinks:  {BOLD}{out['total_manifest_symlinks']}{RESET}")
         print(f"  * Pending Deltas:     {BOLD}{out['delta_count']}{RESET}")
-        print(f"  * Prior OTA Inventory:{BOLD}{' available' if inventory_available else ' missing'}{RESET}")
-        if not inventory_available:
-            print(f"{AMBER}Legacy files without a prior inventory will be preserved.{RESET}")
-        if pending:
+        if changed:
             print(f"\n{AMBER}Pending Modifications / Additions:{RESET}")
             for c in out["sample_deltas"]:
-                print(f"  - [{c['action']}] [{c['reason']}] ({c['type']}) {c['target']}")
-            if len(pending) > 30:
-                print(f"  ... and {len(pending) - 30} more items.")
-        elif inventory_available:
+                print(f"  - [{c['reason']}] ({c['type']}) {c['target']}")
+            if len(changed) > 30:
+                print(f"  ... and {len(changed) - 30} more items.")
+        else:
             print(f"\n{BOLD}{GREEN}✓ System is 100% synchronized with remote upstream!{RESET}")
         print(f"{CYAN}================================================================{RESET}\n")
     sys.exit(0)

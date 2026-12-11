@@ -1,5 +1,6 @@
 #![allow(non_camel_case_types)]
 
+mod chrome_profile_widget;
 mod crypto_prices_widget;
 mod desktop_scene;
 mod digital_clock_widget;
@@ -13,6 +14,7 @@ mod storage_widget;
 mod system_stats_widget;
 mod tengah_scene;
 mod top_process_widget;
+mod wallpaper_widget;
 mod weather_widget;
 mod widget_geometry;
 
@@ -80,6 +82,8 @@ struct DesktopState {
     music_widget: music_widget::MusicWidget,
     system_stats_widget: system_stats_widget::SystemStatsWidget,
     top_process_widget: top_process_widget::TopProcessWidget,
+    wallpaper_widget: wallpaper_widget::WallpaperWidget,
+    chrome_profile_widget: chrome_profile_widget::ChromeProfileWidget,
     input_region_initialized: bool,
 }
 
@@ -113,6 +117,7 @@ unsafe extern "C" fn on_draw(widget: *mut c_void, cr: *mut c_void, _data: *mut c
     gtk_window_get_position(widget, &mut window_x, &mut window_y);
     cairo_save(cr);
     cairo_translate(cr, -(window_x as f64), -(window_y as f64));
+    state.wallpaper_widget.draw_wallpaper_tint(cr);
     let (left, top, right, bottom) = state
         .network_widget
         .screen_bounds(state.screen_w, state.screen_h);
@@ -194,6 +199,12 @@ unsafe extern "C" fn on_draw(widget: *mut c_void, cr: *mut c_void, _data: *mut c
             .folder_shortcuts_widget
             .draw(cr, state.screen_w, state.screen_h);
         state.music_widget.draw(cr, state.screen_w, state.screen_h);
+        state
+            .wallpaper_widget
+            .draw(cr, state.screen_w, state.screen_h);
+        state
+            .chrome_profile_widget
+            .draw(cr, state.screen_w, state.screen_h);
     } else if network_only_redraw {
         state
             .network_widget
@@ -263,11 +274,23 @@ unsafe extern "C" fn on_pointer_motion(
         state
             .github_trending_widget
             .pointer_motion(x, y, state.screen_w, state.screen_h);
-    if (layout_changed || focus_layout_changed) && state.input_region_initialized {
+    let (wallpaper_changed, wallpaper_layout_changed) =
+        state
+            .wallpaper_widget
+            .pointer_motion(x, y, state.screen_w, state.screen_h);
+    let profile_changed =
+        state
+            .chrome_profile_widget
+            .pointer_motion(x, y, state.screen_w, state.screen_h);
+    if (layout_changed || focus_layout_changed || wallpaper_layout_changed)
+        && state.input_region_initialized
+    {
         state.input_region_initialized = configure_desktop_overlay_input_region(
             widget,
             state.screen_w,
             state.screen_h,
+            &state.wallpaper_widget,
+            &state.chrome_profile_widget,
             &state.focus_timer_widget,
             &state.folder_shortcuts_widget,
             &state.github_trending_widget,
@@ -281,6 +304,8 @@ unsafe extern "C" fn on_pointer_motion(
         || focus_changed
         || folders_changed
         || trending_changed
+        || wallpaper_changed
+        || profile_changed
     {
         gtk_widget_queue_draw(widget);
     }
@@ -297,17 +322,21 @@ unsafe extern "C" fn on_pointer_leave(
     }
     let state = &mut *GLOBAL_STATE;
     let layer_changed = state.hovered_tengah_layer.take().is_some();
+    let wallpaper_changed = state.wallpaper_widget.pointer_leave();
+    let profile_changed = state.chrome_profile_widget.pointer_leave();
     let music_changed = state.music_widget.pointer_leave();
     let stats_changed = state.system_stats_widget.pointer_leave();
     let focus_timer_changed = state.focus_timer_widget.pointer_leave();
     let folders_changed = state.folder_shortcuts_widget.pointer_leave();
     let trending_changed = state.github_trending_widget.pointer_leave();
     if layer_changed
+        || wallpaper_changed
         || music_changed
         || stats_changed
         || focus_timer_changed
         || folders_changed
         || trending_changed
+        || profile_changed
     {
         gtk_widget_queue_draw(widget);
     }
@@ -328,6 +357,42 @@ unsafe extern "C" fn on_pointer_button_press(
     }
     let (x, y) = pointer_event_coordinates(event.x, event.y, event.x_root, event.y_root);
     let state = &mut *GLOBAL_STATE;
+    if state
+        .chrome_profile_widget
+        .pointer_press(event.button, x, y, state.screen_w, state.screen_h)
+    {
+        gtk_widget_queue_draw(widget);
+        return 1;
+    }
+    match state
+        .wallpaper_widget
+        .pointer_press(event.button, x, y, state.screen_w, state.screen_h)
+    {
+        Ok((true, layout_changed)) => {
+            if layout_changed && state.input_region_initialized {
+                state.input_region_initialized = configure_desktop_overlay_input_region(
+                    widget,
+                    state.screen_w,
+                    state.screen_h,
+                    &state.wallpaper_widget,
+                    &state.chrome_profile_widget,
+                    &state.focus_timer_widget,
+                    &state.folder_shortcuts_widget,
+                    &state.github_trending_widget,
+                    &state.music_widget,
+                    &state.system_stats_widget,
+                );
+            }
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+        Ok((false, _)) => {}
+        Err(error) => {
+            report_dock_error(&format!("Wallpaper widget: {error}"));
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+    }
     match state
         .focus_timer_widget
         .pointer_press(event.button, x, y, state.screen_w, state.screen_h)
@@ -338,6 +403,8 @@ unsafe extern "C" fn on_pointer_button_press(
                     widget,
                     state.screen_w,
                     state.screen_h,
+                    &state.wallpaper_widget,
+                    &state.chrome_profile_widget,
                     &state.focus_timer_widget,
                     &state.folder_shortcuts_widget,
                     &state.github_trending_widget,
@@ -401,6 +468,8 @@ unsafe extern "C" fn on_pointer_button_press(
                     widget,
                     state.screen_w,
                     state.screen_h,
+                    &state.wallpaper_widget,
+                    &state.chrome_profile_widget,
                     &state.focus_timer_widget,
                     &state.folder_shortcuts_widget,
                     &state.github_trending_widget,
@@ -442,9 +511,25 @@ unsafe extern "C" fn on_pointer_button_release(
         return 0;
     }
     let state = &mut *GLOBAL_STATE;
+    let profile_result = state.chrome_profile_widget.pointer_release();
+    let wallpaper_result = state.wallpaper_widget.pointer_release();
     let focus_timer_result = state.focus_timer_widget.pointer_release();
     let music_result = state.music_widget.pointer_release();
     let mut handled = false;
+    match profile_result {
+        Ok(changed) => handled |= changed,
+        Err(error) => {
+            report_dock_error(&format!("Chrome profile widget: {error}"));
+            handled = true;
+        }
+    }
+    match wallpaper_result {
+        Ok(changed) => handled |= changed,
+        Err(error) => {
+            report_dock_error(&format!("Wallpaper widget: {error}"));
+            handled = true;
+        }
+    }
     match focus_timer_result {
         Ok(changed) => handled |= changed,
         Err(error) => {
@@ -598,6 +683,8 @@ unsafe fn configure_desktop_overlay_input_region(
     widget: *mut c_void,
     screen_w: i32,
     screen_h: i32,
+    wallpaper_widget: &wallpaper_widget::WallpaperWidget,
+    chrome_profile_widget: &chrome_profile_widget::ChromeProfileWidget,
     focus_timer_widget: &focus_timer_widget::FocusTimerWidget,
     folder_shortcuts_widget: &folder_shortcuts_widget::FolderShortcutsWidget,
     github_trending_widget: &github_trending_widget::GithubTrendingWidget,
@@ -627,6 +714,8 @@ unsafe fn configure_desktop_overlay_input_region(
     let to_i16 = |value: f64| value.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16;
     let to_u16 = |value: f64| value.ceil().clamp(1.0, u16::MAX as f64) as u16;
     let mut reference_rectangles = tengah_scene::input_rectangles();
+    reference_rectangles.push(wallpaper_widget.input_rectangle());
+    reference_rectangles.push(chrome_profile_widget.input_rectangle());
     reference_rectangles.push(focus_timer_widget.input_rectangle());
     reference_rectangles.push(folder_shortcuts_widget.input_rectangle());
     reference_rectangles.push(github_trending_widget.input_rectangle());
@@ -712,6 +801,8 @@ unsafe extern "C" fn on_refresh(user_data: *mut c_void) -> c_int {
             user_data,
             state.screen_w,
             state.screen_h,
+            &state.wallpaper_widget,
+            &state.chrome_profile_widget,
             &state.focus_timer_widget,
             &state.folder_shortcuts_widget,
             &state.github_trending_widget,
@@ -724,6 +815,21 @@ unsafe extern "C" fn on_refresh(user_data: *mut c_void) -> c_int {
 
 unsafe extern "C" fn on_digital_clock_refresh(user_data: *mut c_void) -> c_int {
     if !user_data.is_null() {
+        gtk_widget_queue_draw(user_data);
+    }
+    1
+}
+
+unsafe extern "C" fn on_wallpaper_refresh(user_data: *mut c_void) -> c_int {
+    if GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    let (changed, error) = state.wallpaper_widget.refresh();
+    if let Some(error) = error {
+        report_dock_error(&format!("Wallpaper widget: {error}"));
+    }
+    if changed && !user_data.is_null() {
         gtk_widget_queue_draw(user_data);
     }
     1
@@ -1044,6 +1150,24 @@ fn main() {
                 digital_clock_widget::DigitalClockWidget::fallback()
             }
         };
+        let wallpaper_widget = match wallpaper_widget::WallpaperWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not start wallpaper widget; using defaults: {error}"
+                ));
+                wallpaper_widget::WallpaperWidget::fallback()
+            }
+        };
+        let chrome_profile_widget = match chrome_profile_widget::ChromeProfileWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not load Chrome profile widget; using defaults: {error}"
+                ));
+                chrome_profile_widget::ChromeProfileWidget::fallback()
+            }
+        };
         let crypto_prices_widget = match crypto_prices_widget::CryptoPricesWidget::new() {
             Ok(widget) => widget,
             Err(error) => {
@@ -1122,6 +1246,8 @@ fn main() {
             music_widget,
             system_stats_widget,
             top_process_widget,
+            wallpaper_widget,
+            chrome_profile_widget,
             input_region_initialized: false,
         });
         GLOBAL_STATE = Box::into_raw(state);
@@ -1223,6 +1349,8 @@ fn main() {
                 window,
                 screen_w,
                 screen_h,
+                &state.wallpaper_widget,
+                &state.chrome_profile_widget,
                 &state.focus_timer_widget,
                 &state.folder_shortcuts_widget,
                 &state.github_trending_widget,
@@ -1233,6 +1361,7 @@ fn main() {
 
         g_timeout_add(1000, Some(on_refresh), window);
         g_timeout_add(1000, Some(on_digital_clock_refresh), window);
+        g_timeout_add(2000, Some(on_wallpaper_refresh), window);
         g_timeout_add(1000, Some(on_crypto_prices_refresh), window);
         g_timeout_add(1000, Some(on_network_refresh), window);
         g_timeout_add(1000, Some(on_focus_timer_refresh), window);

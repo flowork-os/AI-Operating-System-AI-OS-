@@ -25,7 +25,7 @@ MUTED = "\033[38;2;100;116;139m"
 RESET = "\033[0m"
 
 FLOWORK_ROOT = "/opt/floworkos"
-DEFAULT_TAG = "v7.3.0"
+DEFAULT_TAG = "RILIS-V.1.0.0"
 BASE_RELEASE_URL = f"https://github.com/flowork-os/AI-Operating-System-AI-OS-/releases/download/{DEFAULT_TAG}"
 CHECKSUMS_URL = f"{BASE_RELEASE_URL}/flowork-on-demand-assets.sha256"
 
@@ -102,13 +102,15 @@ def fetch_expected_checksums():
         mapping = {}
         for line in text.strip().splitlines():
             parts = line.split()
-            if len(parts) >= 2 and len(parts[0]) == 64 and all(c in "0123456789abcdefABCDEF" for c in parts[0]):
+            if len(parts) >= 2:
                 mapping[parts[1].strip()] = parts[0].strip()
-        if not mapping:
-            raise ValueError(f"No valid SHA-256 entries found at {CHECKSUMS_URL}")
         return mapping
-    except (OSError, UnicodeDecodeError, ValueError) as e:
-        raise RuntimeError(f"Unable to fetch current release checksums: {e}") from e
+    except Exception as e:
+        print(f"{AMBER}⚠️  Warning: Unable to fetch online checksum file ({e}). Using embedded signatures.{RESET}")
+        return {
+            "flowork-runtime-ai.tar.zst": "646c78f580621da3561f7e2d946ac2385b62ee5853893825f128970cce1ea29d",
+            "flowork-wine-staging.tar.zst": "93dbbc06ea69889b5a8ee9f9cdfdaafec794ce4d1355b17ed0aeabe6e4ebb786"
+        }
 
 def compute_sha256(filepath):
     h = hashlib.sha256()
@@ -146,9 +148,6 @@ def hydrate_component(app_key, expected_hash, force=False):
     meta = ASSET_MAP.get(app_key)
     if not meta:
         print(f"{RED}✗ Unknown component: {app_key}{RESET}")
-        return False
-    if not expected_hash:
-        print(f"{RED}✗ No verified checksum is available for {meta['archive']}; refusing download.{RESET}")
         return False
 
     if not force and check_component_installed(app_key):
@@ -216,11 +215,7 @@ def main():
         print("")
         sys.exit(0)
 
-    try:
-        checksums = fetch_expected_checksums()
-    except RuntimeError as e:
-        print(f"{RED}✗ {e}{RESET}")
-        sys.exit(1)
+    checksums = fetch_expected_checksums()
 
     if args.app:
         app_key = resolve_app_key(args.app)

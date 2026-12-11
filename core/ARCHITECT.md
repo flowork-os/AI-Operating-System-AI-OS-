@@ -24,7 +24,7 @@
 ### The Five Invariant Doctrines
 1. **Zero-Trust Sovereign Independence**: Flowork OS relies on no proprietary external ecosystems, third-party corporate preambles, or unverified upstream telemetry.
 2. **Radical Non-Dualism**: *"Flowork is Linux. Linux applications are Flowork applications."* Every standard Linux binary, desktop protocol, and POSIX primitive is a native Flowork asset.
-3. **Legacy Desktop Identity Eradication**: The supported desktop identity is the bespoke Flowork Quantum Glass interface.
+3. **Cinnamon Identity Eradication**: All legacy desktop identity is completely replaced with the bespoke Flowork Quantum Glass desktop interface.
 4. **Empirical Verification (Exit Code 0)**: Every system assertion, tool invocation, and build artifact must be backed by reproducible terminal evidence with Exit Code 0.
 5. **Sacred Code Locks (`@lock` & `@freez`)**: Invariant configuration files and security boundaries marked with protection tags remain strictly immutable.
 
@@ -258,8 +258,8 @@ Flowork OS utilizes high-speed local communication fabrics across kernel, daemon
    - **Rogue Lock Elimination:** Globally masks `fluidsynth.service`, `pulseaudio.service`, and `pulseaudio.socket` to `/dev/null` in `/etc/systemd/user/` to permanently prevent ALSA PCM device starvation.
    - **Hardware Auto-Unmute Daemon:** Dedicated initialization daemon `/opt/floworkos/bin/flowork-audio-init` integrated into `/etc/skel/.config/autostart/` unmuting `Master`, `Headphone`, and `Speaker` channels to 85% at user session initialization.
 9. **Baseline Rollback & Cryptographic Delta OTA Engine:**
-   - **Current Snapshot Restore (`flowork-rollback`):** Fetches and restores only the current `origin/main` snapshot; historical release/tag rollback is disabled. Preserves user AI models, connector data, and developer workspace configurations.
-   - **Delta OTA Synchronization (`flowork-update`):** Resolves the latest `origin/main` commit and pins manifest/payload fetches to that SHA. If resolution fails, the update defers. Obsolete files are removed only when a prior Flowork-managed inventory—or a valid installed manifest used to seed one—confirms they are unchanged.
+   - **Golden Baseline Rollback (`flowork-rollback`):** Resets repository to the immutable golden baseline commit tagged `RILIS V.1.0.0` / `RILIS-V.1.0.0`. Preserves user AI models (`/opt/floworkos/runtime/`), vault secrets (`connector/data/vault.json`), and local workspace configurations (`flowork.dev`).
+   - **Delta OTA Synchronization (`flowork-update`):** Evaluates SHA-256 cryptographic drift against upstream `manifest.json`, streaming only modified byte deltas while protecting local secrets and uncommitted work.
 
 ---
 

@@ -58,12 +58,10 @@
         <value type="string" value="nemo.desktop"/>
         <value type="string" value="google-chrome.desktop"/>
         <value type="string" value="flowork-settings.desktop"/>
-        <value type="string" value="flowork-wallpaper-settings.desktop"/>
         <value type="string" value="code.desktop"/>
         <value type="string" value="flowork-screenshot.desktop"/>
       </property>
       <property name="recent" type="array">
-        <value type="string" value="flowork-wallpaper-settings.desktop"/>
         <value type="string" value="nemo.desktop"/>
         <value type="string" value="google-chrome.desktop"/>
         <value type="string" value="flowork-connector.desktop"/>

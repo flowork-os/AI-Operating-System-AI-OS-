@@ -1,15 +1,15 @@
 {
   "format_version": "1.1",
-  "generated_at": "2026-12-11T20:35:17Z",
+  "generated_at": "2026-12-11T21:48:47Z",
   "version": "1.0.0",
-  "manifest_id": "21d31f6b81e80b3864400eb63133185944f829a0c6e087325dbe0dc256ad33ac",
+  "manifest_id": "998df324e826ba029a3da8ebcd3f86987261c8f8beb037aba1a097e25dd63ef1",
   "commit": "",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
-  "total_files": 7463,
+  "total_files": 7487,
   "total_symlinks": 305,
-  "total_bytes": 1636744309,
+  "total_bytes": 1635130917,
   "files": {
     "core/.gitignore": {
       "sha256": "df2618da0f9344302ad17701a4fc54c1b1cd43f2cc96089a78211e53a84429f2",
@@ -18,8 +18,8 @@
       "target": "/opt/floworkos/.gitignore"
     },
     "core/README.md": {
-      "sha256": "ebcd9d783387ac6c28502a9a6a0f1cd7d3171812e5655b34d579d4f7528228e9",
-      "size": 14427,
+      "sha256": "897039acf197760ce21408367a571d5867e5def962acc23903e69389d785bdc7",
+      "size": 14171,
       "mode": "644",
       "target": "/opt/floworkos/README.md"
     },
@@ -42,8 +42,8 @@
       "target": "/opt/floworkos/License.md"
     },
     "core/ARCHITECT.md": {
-      "sha256": "740f5fa8bea2fd9a31ebe3b20aa5b960dd2110f60fc0af13af22994029e8c576",
-      "size": 34930,
+      "sha256": "e81f0e98b933c74cfa81fe2a25011de77782d222ae93104f46e92e8ff8eb8880",
+      "size": 34898,
       "mode": "644",
       "target": "/opt/floworkos/ARCHITECT.md"
     },
@@ -3576,8 +3576,8 @@
       "target": "/opt/floworkos/theme/flowork_neural_bridge.py"
     },
     "core/theme/flowork-wallpaper-settings.py": {
-      "sha256": "ef7f74a52bf013d2b6d1bc2ed47f6c88c1ab07f425e63e5d72e278359a932c52",
-      "size": 24115,
+      "sha256": "49045e25dd70d89d4bd3e188976f6c1fc4b1ab465e3b6988de8060dc5d6759d7",
+      "size": 24678,
       "mode": "755",
       "target": "/opt/floworkos/theme/flowork-wallpaper-settings.py"
     },
@@ -4217,12 +4217,6 @@
       "mode": "664",
       "target": "/opt/floworkos/theme/fonts/cjk/NotoSansCJKsc-Regular.otf"
     },
-    "core/theme/wallpaper/cockpit_blender_2d.png": {
-      "sha256": "761e0cb97e95843ac3d033d4f0d23c62848058ab266c25f45dd5dd350be22d24",
-      "size": 2697631,
-      "mode": "664",
-      "target": "/opt/floworkos/theme/wallpaper/cockpit_blender_2d.png"
-    },
     "core/theme/configs/nemo/actions/flowork_shred.nemo_action": {
       "sha256": "24f9a25c8cd3141dcb60936e4df214c89bd8d056f88bc372830c273837f1d18c",
       "size": 270,
@@ -4276,6 +4270,12 @@
       "size": 622483,
       "mode": "664",
       "target": "/opt/floworkos/theme/wallpapers/FLOWORK_BG_14.jpeg"
+    },
+    "core/theme/wallpapers/walpaper.jpeg": {
+      "sha256": "95e58641ab850e1d323ce129e2f15b18d445e0d0a5ae28462811e6827a814542",
+      "size": 1770989,
+      "mode": "664",
+      "target": "/opt/floworkos/theme/wallpapers/walpaper.jpeg"
     },
     "core/theme/wallpapers/FLOWORK_BG_8.jpeg": {
       "sha256": "fd169b71778d285409a39377aaac46aa73e02b2b97cde87362676b8efb2a17e8",
@@ -4710,8 +4710,8 @@
       "target": "/opt/floworkos/bin/flowork-action-hud"
     },
     "core/bin/flowork-desktop-hub": {
-      "sha256": "90f5fac2df345e5374d6d59aa022a9b34cb45ab1df96f15bc4c8fc492f4604a3",
-      "size": 985088,
+      "sha256": "1f6ee17314c3740174eaa262d59590e0b8dc61dd2c0a0f804773bac85ff3d00f",
+      "size": 1090152,
       "mode": "755",
       "target": "/opt/floworkos/bin/flowork-desktop-hub"
     },
@@ -4842,8 +4842,8 @@
       "target": "/opt/floworkos/bin/craft-anything-cli"
     },
     "core/bin/flowork-hydrate": {
-      "sha256": "326eb57da9d972e1f0f92ad2a1e595eb59f563fa718d2f14502a5cf1341f19cb",
-      "size": 10109,
+      "sha256": "3b4e27785fd2410178b2617cd7545036efe12638895197f036480b35bbf9db8c",
+      "size": 9921,
       "mode": "775",
       "target": "/opt/floworkos/bin/flowork-hydrate"
     },
@@ -4896,8 +4896,8 @@
       "target": "/opt/floworkos/bin/flowork-ask-popup"
     },
     "core/bin/flowork-update": {
-      "sha256": "d75484b896197ee469f6a2bdb47fea40526d7411febed234158a45e9c2d8e203",
-      "size": 41791,
+      "sha256": "4e7af0402fd4bda69ad1859f461a9402f83e8d8d97a6656dc06ec6d45ca264ee",
+      "size": 28645,
       "mode": "775",
       "target": "/opt/floworkos/bin/flowork-update"
     },
@@ -5118,8 +5118,8 @@
       "target": "/opt/floworkos/bin/flowork-transformer"
     },
     "core/bin/flowork-rollback": {
-      "sha256": "6ae0f8b727b6ab48a15a55cf84dc84f0fe5a4298573765fba896ccf0589bda6a",
-      "size": 7683,
+      "sha256": "7548a2a82d70eb6421f4189dbc1acf78445572cac690258ce7d8a2ece61cdc09",
+      "size": 11274,
       "mode": "775",
       "target": "/opt/floworkos/bin/flowork-rollback"
     },
@@ -5298,8 +5298,8 @@
       "target": "/opt/floworkos/iso-builder/package-assets.sh"
     },
     "core/iso-builder/build-live-iso.sh": {
-      "sha256": "10fcb249a450822910ab9bb8583298b140ec09e8661b5b34ae9990d1713118a3",
-      "size": 95287,
+      "sha256": "be410c06ad815e0a47baa2e586e574656539fee625fcce90ebeea0ea331d3810",
+      "size": 95516,
       "mode": "775",
       "target": "/opt/floworkos/iso-builder/build-live-iso.sh"
     },
@@ -5682,8 +5682,8 @@
       "target": "/opt/floworkos/apps/google-chrome.desktop"
     },
     "core/apps/THIRD_PARTY_LICENSES.md": {
-      "sha256": "38dd40aec2af6798fa075c92968ab12fa21376f62db1616984974520165f0255",
-      "size": 12311,
+      "sha256": "c371d900a351a43948a9cef131efedd45e8fd416962fa0de56af392d5c4129d5",
+      "size": 12544,
       "mode": "664",
       "target": "/opt/floworkos/apps/THIRD_PARTY_LICENSES.md"
     },
@@ -5904,15 +5904,15 @@
       "target": "/opt/floworkos/apps/flowork-authenticator/assets/flowork-authenticator.svg"
     },
     "core/tests/test_sync_policy.py": {
-      "sha256": "cd36fb1efeb6a7690ab2a10d5786e3660a4c9479bd18491865aa5f9e553731b5",
-      "size": 17153,
+      "sha256": "8dda5cc1fab7a7d593586031607808938778f03a702e66b53b2b6a5bd866fafa",
+      "size": 6444,
       "mode": "664",
       "target": "/opt/floworkos/tests/test_sync_policy.py"
     },
     "core/session/flowork-session.sh": {
-      "sha256": "0802e4dc8ab6d33bd5e52459a028272bdc036e03bcb655794fb692537aac6cf6",
-      "size": 33523,
-      "mode": "775",
+      "sha256": "7a56a77ab13f696ce2016016f16a11f5e4da2a8bf06cefc2e1205bbbe4dca477",
+      "size": 33488,
+      "mode": "755",
       "target": "/opt/floworkos/session/flowork-session.sh"
     },
     "core/session/install-session.sh": {
@@ -6809,11 +6809,11 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/Cargo.toml"
     },
-    "core/engine/flowork-desktop-hub/src/github_trending_widget.rs": {
-      "sha256": "e2b8437051fe9e76d668573720c840ba0f1901d8d679ddf13940b077bbc15bb6",
-      "size": 16816,
+    "core/engine/flowork-desktop-hub/src/wallpaper_widget.rs": {
+      "sha256": "b39614ac0b9997b196120b39281c151b4bc797f2711ab2d365c23dcaaab76c86",
+      "size": 37110,
       "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/github_trending_widget.rs"
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/wallpaper_widget.rs"
     },
     "core/engine/flowork-desktop-hub/src/music_widget.rs": {
       "sha256": "313c7f705583d93b122040f72ab986727384cca26f62a2d88d2561eb84ae933b",
@@ -6822,20 +6822,14 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/music_widget.rs"
     },
     "core/engine/flowork-desktop-hub/src/system_stats_widget.rs": {
-      "sha256": "bfc1fa7811bc1412bbe5dcf33df1684ac53c038e53c08c2bda399b57c9a45fb4",
-      "size": 26941,
+      "sha256": "8d593a68a113a16ba918537a72d3e1f936cc682b3be6b4534e76f651f75e6ab8",
+      "size": 32906,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/system_stats_widget.rs"
     },
-    "core/engine/flowork-desktop-hub/src/folder_shortcuts_widget.rs": {
-      "sha256": "2359ce9eae12803f471cea6e36172a0fcf4c1493e4aca9cf04067d6be79beea7",
-      "size": 12507,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/folder_shortcuts_widget.rs"
-    },
     "core/engine/flowork-desktop-hub/src/top_process_widget.rs": {
-      "sha256": "41556c3bed85be5c569b51aca6a47370e5a2553a6dc933c0040e958d1718422f",
-      "size": 13442,
+      "sha256": "9bb73324e07e2feef43ffbd127477da1dbbb48d8d7c7835f61ec5f828a4ac2c3",
+      "size": 19255,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/top_process_widget.rs"
     },
@@ -6845,89 +6839,41 @@
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/desktop_scene.rs"
     },
-    "core/engine/flowork-desktop-hub/src/focus_timer_widget.rs": {
-      "sha256": "5686c5656ef6e9e6f9887e761079356cf73e0aaca8e1a891c8ded9e38a1503d4",
-      "size": 30031,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/focus_timer_widget.rs"
-    },
     "core/engine/flowork-desktop-hub/src/widget_geometry.rs": {
       "sha256": "1d2c4304e85f3ee6cda181aa7e681773f2766c3361d59b63e4a482f12a2a4a3f",
       "size": 5210,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/widget_geometry.rs"
     },
-    "core/engine/flowork-desktop-hub/src/crypto_prices_widget.rs": {
-      "sha256": "bca28632bf0d52a93e3c1e00423cf9d3442af1eea4c2cc3f7cbe8f439b3d146b",
-      "size": 15102,
+    "core/engine/flowork-desktop-hub/src/chrome_profile_widget.rs": {
+      "sha256": "15bef50754f33e8504fe6c7fef9d5918f891b9eafc2f39b0962a207979ba1710",
+      "size": 27347,
       "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/crypto_prices_widget.rs"
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/chrome_profile_widget.rs"
     },
     "core/engine/flowork-desktop-hub/src/main.rs": {
-      "sha256": "1cf0c0411914b4a4e0c901ef5c1ba2701c69e0ed7da8d130a5567fb4b1acf6c6",
-      "size": 44862,
+      "sha256": "61a8efc565445ed99ca6dbc031c7429f97f61c7cb4cf3447e821485a71471c0a",
+      "size": 49750,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/main.rs"
     },
-    "core/engine/flowork-desktop-hub/src/storage_widget.rs": {
-      "sha256": "269ef324f99063d3873d7d22ddd874d2303d574c6b0a7e4559a2a4031945ec56",
-      "size": 10817,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/storage_widget.rs"
-    },
     "core/engine/flowork-desktop-hub/src/ffi.rs": {
-      "sha256": "a42b496e086c9c7d72d79547e00ff1b49ba09ead68c8eb0c958533d6f4dc8e15",
-      "size": 12288,
+      "sha256": "7bc32f12b2ae589e59e6202f08d96147fa905ce1c9216a9c4c3169a4c5d0b232",
+      "size": 12870,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/ffi.rs"
     },
-    "core/engine/flowork-desktop-hub/src/network_widget.rs": {
-      "sha256": "7e96f3d9ad94038771fbb2073879bbb49180278a842493e4c285b3adb73e1fe0",
-      "size": 13627,
+    "core/engine/flowork-desktop-hub/src/network_status.rs": {
+      "sha256": "62c52dada4100d592b0bc3fe0936d2c955dff06ccf34cfa5731db4d4a96dc340",
+      "size": 4226,
       "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/network_widget.rs"
-    },
-    "core/engine/flowork-desktop-hub/src/weather_widget.rs": {
-      "sha256": "0c18ef58c8cba139cbf5c9ba5b3819c82dece22eb12fbae0a13e5a115c5279a6",
-      "size": 16220,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/weather_widget.rs"
-    },
-    "core/engine/flowork-desktop-hub/src/digital_clock_widget.rs": {
-      "sha256": "4ad5cf512d6d6dd2c9a63b4683d87a479e3248f3a4085fab641eb2aabff6bc95",
-      "size": 5368,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/digital_clock_widget.rs"
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/src/network_status.rs"
     },
     "core/engine/flowork-desktop-hub/src/tengah_scene.rs": {
       "sha256": "d8145898013ef249d2088803cdb4bd8f7ca86703d3b1f5d631478aa6170cf490",
       "size": 13979,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/tengah_scene.rs"
-    },
-    "core/engine/flowork-desktop-hub/tests/test_github_trending_update.py": {
-      "sha256": "47129a04ca7f96af4c14a98673ff06da0f3e0eaa3354caef95f5ec58014cc88d",
-      "size": 2817,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/tests/test_github_trending_update.py"
-    },
-    "core/engine/flowork-desktop-hub/tests/test_crypto_prices_update.py": {
-      "sha256": "2b02c5ac599ba2d6fe78efa0ede109ba1e2de3befa053ce5400139e3a5de527d",
-      "size": 3764,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/tests/test_crypto_prices_update.py"
-    },
-    "core/engine/flowork-desktop-hub/scripts/github_trending_update.py": {
-      "sha256": "9aef6c2925fc86fcddcdc8b60b15533052825447c377ac9055b48b1d783a5509",
-      "size": 7067,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/scripts/github_trending_update.py"
-    },
-    "core/engine/flowork-desktop-hub/scripts/crypto_prices_update.py": {
-      "sha256": "ee24fbeddd8a89b87b7154935e7dff7a4d7e8fb7677af695de9472eb0a1cc255",
-      "size": 6197,
-      "mode": "664",
-      "target": "/opt/floworkos/engine/flowork-desktop-hub/scripts/crypto_prices_update.py"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/manifest.json": {
       "sha256": "d495e1cfb3799510fd521d39b64df07bf4209cabdb48308dafa604d99a2cdab0",
@@ -7378,6 +7324,42 @@
       "size": 8826,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/glow/widget-panel-10.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/fase4-cables/center-top.png": {
+      "sha256": "817eb73434d394cf9a19775700cdd871edac3b94fb841ff501d2ab185b5f5433",
+      "size": 17823,
+      "mode": "644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/fase4-cables/center-top.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/fase4-cables/left-bottom.png": {
+      "sha256": "a77cdd091cbc47999199256578a265b6ef79f817add854fdc5f06fec1b6adbf5",
+      "size": 50804,
+      "mode": "644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/fase4-cables/left-bottom.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/fase4-cables/center-bottom.png": {
+      "sha256": "cfb2c1ea4733d749cfa0e4a5b47d19adb1b8bfd7c05c362ee3eebc09e84c1425",
+      "size": 30228,
+      "mode": "644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/fase4-cables/center-bottom.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/fase4-cables/left-top.png": {
+      "sha256": "780d67dc492cd626b94aa0e383ea9f740bace4130b8e14976e3598e96a15c9a7",
+      "size": 120679,
+      "mode": "644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/fase4-cables/left-top.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/fase4-cables/right-bottom.png": {
+      "sha256": "e57e525bd863b5507c42220bae9719cbd2cce65e6fd63d6b99857baf3506984f",
+      "size": 97184,
+      "mode": "644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/fase4-cables/right-bottom.png"
+    },
+    "core/engine/flowork-desktop-hub/assets/fase4-cables/right-top.png": {
+      "sha256": "2990c1bb43f795cfabba6cd9b006fd5e3af4a1f06bcd499c8e59d453585720c9",
+      "size": 154071,
+      "mode": "644",
+      "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/fase4-cables/right-top.png"
     },
     "core/engine/shutdown_timer/README.md": {
       "sha256": "8120590744893353daff457ba3673bd8bcae23017ce6ea24bee4a06bd93391e2",
@@ -17460,8 +17442,8 @@
       "target": "/opt/floworkos/share/scrcpy/scrcpy-server"
     },
     "core/share/golden/xfce4-panel.xml": {
-      "sha256": "a69e727b0742978e2c3ec27eba7acf516368649cd0fb7d5d4476c68185ecc1de",
-      "size": 6380,
+      "sha256": "3df52c47b751f8a05c7fb142c9600db8289934780e451916a7ba0de836364e11",
+      "size": 6232,
       "mode": "664",
       "target": "/opt/floworkos/share/golden/xfce4-panel.xml"
     },
@@ -17484,8 +17466,8 @@
       "target": "/opt/floworkos/share/golden/xfconf/xfce4-settings-editor.xml"
     },
     "core/share/golden/xfconf/xfce4-panel.xml": {
-      "sha256": "8a405f98f07369b42b0bb3e14e47f06d30377d86e056acd6c9b6f26aadae72ed",
-      "size": 6333,
+      "sha256": "ff03fd2cd33f3d26e4020d52481ea893b2aaa5a375d54c1eb9de4921451fd3d2",
+      "size": 6185,
       "mode": "664",
       "target": "/opt/floworkos/share/golden/xfconf/xfce4-panel.xml"
     },
@@ -17718,8 +17700,8 @@
       "target": "/opt/floworkos/lib/flowork_agent_runner.py"
     },
     "core/system/glass_hud_spec.md": {
-      "sha256": "e51f66d8ade3b3e5dc608b7879291240826f3920672a7ec2a551fbbf82a05c47",
-      "size": 4308,
+      "sha256": "dcbc70f514927fba5f9a5103bd0b870563c1feb0b345bfe1522f4882d275e09b",
+      "size": 4292,
       "mode": "664",
       "target": "/opt/floworkos/system/glass_hud_spec.md"
     },
@@ -17778,9 +17760,9 @@
       "target": "/opt/floworkos/system/bin/agent-desktop"
     },
     "core/system/bin/flowork-settings": {
-      "sha256": "88e86cfbbbd949fcd98498593febdeb36770fd54d45dc11a36710d0c0299029e",
-      "size": 469,
-      "mode": "775",
+      "sha256": "e3b48e62cee9bb48dcaf6c579a6c63574d4e5717476e385bf9ab88f3ae9c6206",
+      "size": 557,
+      "mode": "755",
       "target": "/opt/floworkos/system/bin/flowork-settings"
     },
     "core/system/bin/tabulate": {
@@ -17796,9 +17778,9 @@
       "target": "/opt/floworkos/system/bin/skillevaluator"
     },
     "core/system/bin/flowork-quick-uninstall": {
-      "sha256": "e8bb6a9d445b2772c50b268a5d3ee7648ff3cca678a940e4997011cffbed1abb",
-      "size": 15902,
-      "mode": "775",
+      "sha256": "26f9deee98158243e0948eaea6554ceaba89baf978ff44c5e4dd423164e056f6",
+      "size": 17667,
+      "mode": "755",
       "target": "/opt/floworkos/system/bin/flowork-quick-uninstall"
     },
     "core/system/bin/xflock4": {
@@ -18132,9 +18114,9 @@
       "target": "/opt/floworkos/system/calamares/modules/before_bootloader_context.conf"
     },
     "core/system/calamares/modules/displaymanager.conf": {
-      "sha256": "b7e363228a8e15cba938f024fa2bc3adfeddd71732be8750f9c5108e337072e1",
-      "size": 470,
-      "mode": "664",
+      "sha256": "7a85bcfb3c8daad9cfaaa68dba2821b312e44a6847176c58b9e309f65e077718",
+      "size": 471,
+      "mode": "644",
       "target": "/opt/floworkos/system/calamares/modules/displaymanager.conf"
     },
     "core/system/calamares/modules/shellprocess_fixconkeys_part2.conf": {
@@ -18732,8 +18714,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/document_output_governance.md"
     },
     "core/system/system_promp/promps/triggers/git_stream_autoupdater.md": {
-      "sha256": "47977ee1c2387d8cd4e5e45970ad42560e585b00db104e650172bb08632fe3b4",
-      "size": 2794,
+      "sha256": "01aeff77f83744d9c165fbabb368a8a717960d2190b12787922600441ec0c335",
+      "size": 2226,
       "mode": "664",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/git_stream_autoupdater.md"
     },
@@ -19548,8 +19530,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/recflow_recorder_invariants.md"
     },
     "core/system/system_promp/promps/triggers/niri_desktop_layers.md": {
-      "sha256": "2345f925183e0a7362209939805095701589f7bd57b3e195dd6a63d3647d40a3",
-      "size": 1121,
+      "sha256": "39e13f0f81aa961619bc9ee4c60ab323ef192c78516c3ec03b592789ac71b326",
+      "size": 1150,
       "mode": "664",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/niri_desktop_layers.md"
     },
@@ -19560,8 +19542,8 @@
       "target": "/opt/floworkos/system/system_promp/promps/triggers/sovereign_development_golden_rules.md"
     },
     "core/system/system_promp/promps/triggers/git_baseline_rollback_invariant.md": {
-      "sha256": "9c8109c662179b11f1ebc56073df2a884faf2efc78c4624cf357210fa9402984",
-      "size": 1391,
+      "sha256": "c23a32e72f0d7ae13e21314ee60db18d92e4a75a66e725731677e296ed5e24b8",
+      "size": 1647,
       "mode": "664",
       "target": "/opt/floworkos/system/system_promp/promps/triggers/git_baseline_rollback_invariant.md"
     },
@@ -22025,12 +22007,6 @@
       "mode": "664",
       "target": "/opt/floworkos/system/applications/flowork-connector.desktop"
     },
-    "core/system/applications/flowork-wallpaper-settings.desktop": {
-      "sha256": "8a7e4342b7a3aaf3f92b352a392d436440eab22c340750eecafe6e2c31266d57",
-      "size": 425,
-      "mode": "664",
-      "target": "/opt/floworkos/system/applications/flowork-wallpaper-settings.desktop"
-    },
     "core/system/applications/org.gnome.Evince.desktop": {
       "sha256": "e4e44c49f6c8f66bf7847faa426732f69fe7ef45b00507cc0d77ee968372ed7c",
       "size": 1459,
@@ -22240,84 +22216,6 @@
       "size": 141,
       "mode": "664",
       "target": "/opt/floworkos/policies/agents.toml"
-    },
-    "core/scratch/notch_right_concept.png": {
-      "sha256": "deee7ba52ef910c4a83c13c61dd29ea83451004179639658f07d979e5380e52e",
-      "size": 40520,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/notch_right_concept.png"
-    },
-    "core/scratch/forex_above_right.png": {
-      "sha256": "c6a737dc7405953022457dc7f66d0a2bbb1978fc1d8dfe7b1676e6f3f964b1ab",
-      "size": 33756,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/forex_above_right.png"
-    },
-    "core/scratch/forex_above_left.png": {
-      "sha256": "9e5a80e7f9b17b3b1e1ae4c2b3aa8a035e0d80509a71b89ad7b66959bc357fbf",
-      "size": 27640,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/forex_above_left.png"
-    },
-    "core/scratch/node_4k.png": {
-      "sha256": "c51d1517824406b08f6c3690aa596c91b46aaa4ebe3266f6dbfef8496f3441f0",
-      "size": 18396,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/node_4k.png"
-    },
-    "core/scratch/crypto_below_right.png": {
-      "sha256": "018a15ee7b827bbe55af4823df9ed998e21984c9344c517be53c9b1dd846e275",
-      "size": 28862,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/crypto_below_right.png"
-    },
-    "core/scratch/center_right.png": {
-      "sha256": "b115461808a19a17a6b2eaea56cb38a88e01294d668505c1760173b1496ded2f",
-      "size": 88837,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/center_right.png"
-    },
-    "core/scratch/left_crop.png": {
-      "sha256": "fe4a2fba89ef1a9a845e31a26d9f062d1cbaac13e7bcc8a4d2886ed7472220c3",
-      "size": 271789,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/left_crop.png"
-    },
-    "core/scratch/right_crop.png": {
-      "sha256": "643f89aaf51e56f1cf58a5bf798224e1db8f0386c1ad40ccf547cea22b16c706",
-      "size": 312377,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/right_crop.png"
-    },
-    "core/scratch/concept_top_all.png": {
-      "sha256": "e0fa82c541a6ce559ce7f015ccd30eea310e5d0a719cd4a7c8e46db23b949ce3",
-      "size": 151178,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/concept_top_all.png"
-    },
-    "core/scratch/notch_left_concept.png": {
-      "sha256": "414c151ae8072907b6dff6891cb3e81bd10e765c332f0ad270facd813a7a03bf",
-      "size": 34075,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/notch_left_concept.png"
-    },
-    "core/scratch/crypto_below_left.png": {
-      "sha256": "4e6e2e18ba312d007fc53bff90cadd344f737e1c1ea07247e6465b608c639d4f",
-      "size": 27695,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/crypto_below_left.png"
-    },
-    "core/scratch/concept_bot_all.png": {
-      "sha256": "667be7d94f0f5da05d24b21598601891c25366ac616017be05aa743b6cf2d954",
-      "size": 141884,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/concept_bot_all.png"
-    },
-    "core/scratch/node_suno.png": {
-      "sha256": "293ac3d9c0a4248d2b1a497e2fa8bd99416b2a6096d52f6376f10cf598d24446",
-      "size": 21697,
-      "mode": "664",
-      "target": "/opt/floworkos/scratch/node_suno.png"
     },
     "core/cache/trending_repos.json": {
       "sha256": "8cda16b518fdcfe9514be3bba5e3ad1c6fd13fe390e30d8eb6bbdf39f4f5048b",
@@ -42330,9 +42228,9 @@
       "target": "/etc/skel/.config/flowork/wallpaper.conf"
     },
     "skel/.config/systemd/user/flowork-motion-ambient.service": {
-      "sha256": "edcbc794da1019a1bd4f3e92afc8e47149b10d2356396c1b4fa68540fcb92626",
-      "size": 452,
-      "mode": "664",
+      "sha256": "b6e82a96098847c0590f8841bd91c9fda858b7d15ad39493829f24aff7e12128",
+      "size": 370,
+      "mode": "644",
       "target": "/etc/skel/.config/systemd/user/flowork-motion-ambient.service"
     },
     "skel/.config/systemd/user/flowork-android-subsystem.service": {
@@ -43343,11 +43241,29 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/mrflow-connector.desktop"
     },
+    "skel/.local/share/applications/cinnamon-settings-extensions.desktop": {
+      "sha256": "b70a3b67ae528f56ae81276d38f5bc427f7b49e194da7267b52fd12a99d70c58",
+      "size": 76,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-extensions.desktop"
+    },
     "skel/.local/share/applications/flowork-connector.desktop": {
       "sha256": "0552c3738c116b6ef01dc5ed9f822e759ccab08c4a92182261de6ea17a1da503",
       "size": 609,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/flowork-connector.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-display-panel.desktop": {
+      "sha256": "0af21bbefacaea8ba1bbe66b639926a38648eab6c6699c7800e3b9b4b5fd8ad7",
+      "size": 73,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-display-panel.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-tiling.desktop": {
+      "sha256": "22c3661e82e5dbde49c83106b6ea0e274c61f41ca044c1cd1ae4336549a9162a",
+      "size": 79,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-tiling.desktop"
     },
     "skel/.local/share/applications/org.gnome.Screenshot.desktop": {
       "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
@@ -43355,11 +43271,53 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/org.gnome.Screenshot.desktop"
     },
+    "skel/.local/share/applications/cinnamon-settings-gestures.desktop": {
+      "sha256": "966ae31fd80165d0e4c4f1a20d002218cc2c7932a9c14ade74f31785bf0b367f",
+      "size": 74,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-gestures.desktop"
+    },
     "skel/.local/share/applications/google-chrome.desktop": {
       "sha256": "7f42bfd1710b72d8af19c2a33115530dd56f529d2c1e1c558a2be606ad944d6c",
       "size": 8701,
       "mode": "775",
       "target": "/etc/skel/.local/share/applications/google-chrome.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-color-panel.desktop": {
+      "sha256": "ba7bdb5952ad718cfa587452ccf59d31b036511f1ad4fe132570a68d5b65a96e",
+      "size": 71,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-color-panel.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-workspaces.desktop": {
+      "sha256": "aaf5fa23cc18d47c4fda7a805fad3b133ca3381dcb8b73a813b61e55fd3c44b7",
+      "size": 76,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-workspaces.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-users.desktop": {
+      "sha256": "4d4b3d6890d8be1e377cbac72eab4683d26b1902339b94a37ca4ed849f4aef32",
+      "size": 82,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-users.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-wacom-panel.desktop": {
+      "sha256": "27fdff9fdf10431ef892ea932d235bcb5604c8c28b8ce34a41e9a83d940e2326",
+      "size": 81,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-wacom-panel.desktop"
+    },
+    "skel/.local/share/applications/cinnamon.desktop": {
+      "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
+      "size": 89,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-user.desktop": {
+      "sha256": "08c9d804f822e4ff72b745bf8d38db490f39b2145450e4345a6acb280faca52f",
+      "size": 81,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-user.desktop"
     },
     "skel/.local/share/applications/csd-automount.desktop": {
       "sha256": "436cfb6059a8ffaebe02980e30bbe381c98a2040f819a06e1189c0a468274aa8",
@@ -43373,17 +43331,35 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/flowork-studio-hub.desktop"
     },
+    "skel/.local/share/applications/cinnamon-settings-universal-access.desktop": {
+      "sha256": "faf0eb13aada36ae3e29904edae9d3d38ab54d4ceb36014f493d72e1900337d1",
+      "size": 79,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-universal-access.desktop"
+    },
     "skel/.local/share/applications/flowork-settings.desktop": {
       "sha256": "e2356dbcd8215cca701abede573e15e104ae211b28cc136f1b0ea6be463388de",
       "size": 435,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/flowork-settings.desktop"
     },
+    "skel/.local/share/applications/cinnamon-settings-notifications.desktop": {
+      "sha256": "56b66d575f8df5e507f48cb7a1c98e5b76b93aaa234b849d661a264040360d99",
+      "size": 79,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-notifications.desktop"
+    },
     "skel/.local/share/applications/flowork-drive.desktop": {
       "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
       "size": 89,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/flowork-drive.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-mouse.desktop": {
+      "sha256": "dc20bd411a951c9f1bc3887bb14d2d2c189094a04bc910828a4d26649a16ce0b",
+      "size": 84,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-mouse.desktop"
     },
     "skel/.local/share/applications/picom.desktop": {
       "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
@@ -43396,6 +43372,24 @@
       "size": 484,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/flowork-authenticator.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings.desktop": {
+      "sha256": "1b09fc4de67d40fb314d183151457c9d4e556f574b24c1e3f9bda86c993a37b4",
+      "size": 81,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-themes.desktop": {
+      "sha256": "43c88c6e81f4c61309d74db6e9dc6badf4164511d56d819ae2f89a04e8afe5db",
+      "size": 72,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-themes.desktop"
+    },
+    "skel/.local/share/applications/cinnamon2d.desktop": {
+      "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
+      "size": 89,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon2d.desktop"
     },
     "skel/.local/share/applications/downflow.desktop": {
       "sha256": "5ea51696fa9201493975c6b1e1e3b1c4533c30f6745393a8d7295367dfacad43",
@@ -43421,17 +43415,83 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/flowork-rollback.desktop"
     },
+    "skel/.local/share/applications/cinnamon-settings-keyboard.desktop": {
+      "sha256": "7db305153f8d0a7819d189fea47fbe01686d81df7833c3474ad8fb50755034df",
+      "size": 74,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-keyboard.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-default.desktop": {
+      "sha256": "1d3dd6bcce0ce2cdf652466261dccdf5bb1be9b6b22134f8ceb8604600aa1c2d",
+      "size": 88,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-default.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-power.desktop": {
+      "sha256": "42811a9dedb57351510179d6acb1db141e8e5ff7d899a30853f790359cf2b535",
+      "size": 82,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-power.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-info.desktop": {
+      "sha256": "e2dbeb42ca10193b7a47393b4403ac857b466696dd1091e43a58c4a202d9d44d",
+      "size": 77,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-info.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-network-panel.desktop": {
+      "sha256": "c58f51ca0004d6afa6cd44da4b51e0f02c772bc555e19bad5b59746680e69b71",
+      "size": 73,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-network-panel.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-startup.desktop": {
+      "sha256": "3f230f7a14c3b55bfa160b10eae9291913e9faaa05c864a0d8174a2316c71100",
+      "size": 86,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-startup.desktop"
+    },
     "skel/.local/share/applications/cursor.desktop": {
       "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
       "size": 89,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/cursor.desktop"
     },
+    "skel/.local/share/applications/cinnamon-menu-editor.desktop": {
+      "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
+      "size": 89,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-menu-editor.desktop"
+    },
     "skel/.local/share/applications/flowork-stealth.desktop": {
       "sha256": "bde354363702fd906eb71b87409da74aeb6f6f0e7cf1703c27baf578a19b01a5",
       "size": 609,
       "mode": "775",
       "target": "/etc/skel/.local/share/applications/flowork-stealth.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-hotcorner.desktop": {
+      "sha256": "312f453913ace59ab9db2895290440d4f5b4c66470d7f33ea2686df09c467f19",
+      "size": 77,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-hotcorner.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-onscreen-keyboard.desktop": {
+      "sha256": "a1e33661d705d292bdda8a20a0d8cd82375fddd1c8ec48145b513536d2d2f525",
+      "size": 82,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-onscreen-keyboard.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-actions.desktop": {
+      "sha256": "8b3f10139990a6542940046cfc11527a42cb8ddcff77ec3275a7e36e529b6aca",
+      "size": 73,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-actions.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-effects.desktop": {
+      "sha256": "373c4c467b8c492e683f6a4d898b6989750a939b373e2889444ffaeaf19c2327",
+      "size": 73,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-effects.desktop"
     },
     "skel/.local/share/applications/flowork-recflow.desktop": {
       "sha256": "6d2ab43d8d13d224a8a498fdf6033f07181d67bc7d7312f70494d97d64a86fee",
@@ -43444,6 +43504,12 @@
       "size": 507,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/mrflow-agent.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-killer-daemon.desktop": {
+      "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
+      "size": 89,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-killer-daemon.desktop"
     },
     "skel/.local/share/applications/9router.desktop": {
       "sha256": "ea70bbb54117bc4a21613c6eefbcd30a62dbe04036b15de0581fe9cf58618e45",
@@ -43463,6 +43529,18 @@
       "mode": "775",
       "target": "/etc/skel/.local/share/applications/flowork-computer.desktop"
     },
+    "skel/.local/share/applications/cinnamon-settings-general.desktop": {
+      "sha256": "2bacb4360cf0ae13f5c68508ad0349cb58b7f40ca94839acbd9866375c1774be",
+      "size": 73,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-general.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-sound.desktop": {
+      "sha256": "b8271d90d0293f41e45f4ca5873beb692d5a402ecd104a901291fc9d69d0a83b",
+      "size": 71,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-sound.desktop"
+    },
     "skel/.local/share/applications/com.google.Chrome.desktop": {
       "sha256": "6b2785df799c9956413377df31bd9a87f18f9038269101f80744eaaca5554dc6",
       "size": 79,
@@ -43475,11 +43553,29 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/plank.desktop"
     },
+    "skel/.local/share/applications/cinnamon-settings-windows.desktop": {
+      "sha256": "f193b3272a078166ff7904b646343aa6a5c8662e5a9f3bb23f52c55bbed3523c",
+      "size": 73,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-windows.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-backgrounds.desktop": {
+      "sha256": "9e2d5e3cc59c8474d51da34d358178b6d1e29ef2d4288e8429c25f4176c32e22",
+      "size": 77,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-backgrounds.desktop"
+    },
     "skel/.local/share/applications/floworkos.desktop": {
       "sha256": "3bcf87dabb7d0e2624e63c68a81b91fffd58429a5098033d57271231527f494c",
       "size": 390,
       "mode": "755",
       "target": "/etc/skel/.local/share/applications/floworkos.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-wayland.desktop": {
+      "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
+      "size": 89,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-wayland.desktop"
     },
     "skel/.local/share/applications/flowork-click-fx.desktop": {
       "sha256": "de60ced65325a2c634224bbd49b9cd3d8a4641e97b8bfabde0936d2d1d370e49",
@@ -43499,6 +43595,18 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/mrflow-cli.desktop"
     },
+    "skel/.local/share/applications/cinnamon-settings-fonts.desktop": {
+      "sha256": "a993bc2e666c8b2094a4ac1becd41efa4d6a0674f4de66fd09020d41dbe8c09c",
+      "size": 80,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-fonts.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-desklets.desktop": {
+      "sha256": "132b51f4e59049ee1812828018c8f084f0200f96127109d1159fade3348dba69",
+      "size": 74,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-desklets.desktop"
+    },
     "skel/.local/share/applications/flowork-installer.desktop": {
       "sha256": "eedac95572733328ab76a0908eaa33de6bff6d9c59feb6e9cb4553f8c12d53d4",
       "size": 495,
@@ -43510,6 +43618,18 @@
       "size": 89,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/recordly.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-desktop.desktop": {
+      "sha256": "36addfc4892b4995df7c4cd4debadd0a01b1622188022dde3b5fb9c340eff459",
+      "size": 73,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-desktop.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-privacy.desktop": {
+      "sha256": "7a3bf743f200898d959a60f8f4697c5504b7b01f605951ad022548d352452115",
+      "size": 73,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-privacy.desktop"
     },
     "skel/.local/share/applications/flowork-screenshot.desktop": {
       "sha256": "b841cc234a9ba6ac3c8ba2846a86403c3ee39ddecd9373863a002c1d88bc0b91",
@@ -43529,17 +43649,47 @@
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/flowork-app-manager.desktop"
     },
+    "skel/.local/share/applications/cinnamon-settings-panel.desktop": {
+      "sha256": "5ac51340cd3db9d0e7fc84472675df73f54d8dd61324ff14273bdeead8199275",
+      "size": 71,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-panel.desktop"
+    },
     "skel/.local/share/applications/flowork-short-foundry.desktop": {
       "sha256": "2940e18bc26d71b6e8d8dd1899f6d17a7913a70604132998cd193fa1d90426b9",
       "size": 237,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/flowork-short-foundry.desktop"
     },
+    "skel/.local/share/applications/org.cinnamon.ScreenSaver.desktop": {
+      "sha256": "15a8154c88a032471f9aeb953c6b08a7ff76c417d33abc1cceaadfeada846759",
+      "size": 77,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/org.cinnamon.ScreenSaver.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-screensaver.desktop": {
+      "sha256": "15a8154c88a032471f9aeb953c6b08a7ff76c417d33abc1cceaadfeada846759",
+      "size": 77,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-screensaver.desktop"
+    },
     "skel/.local/share/applications/xfce4-file-manager.desktop": {
       "sha256": "ed822d971f75ba74bb9731fe7c9af7f6d1bf86a30a0e80cdaf262934eea80eba",
       "size": 89,
       "mode": "664",
       "target": "/etc/skel/.local/share/applications/xfce4-file-manager.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-calendar.desktop": {
+      "sha256": "eca2c805697da4cd2c28dcddd5123e9209703bed036fbd9be39d70b12f8c9bd8",
+      "size": 77,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-calendar.desktop"
+    },
+    "skel/.local/share/applications/cinnamon-settings-applets.desktop": {
+      "sha256": "a303c7563ad45b2f44f7de7220c45664375294762d76a60b73493432579731f1",
+      "size": 73,
+      "mode": "664",
+      "target": "/etc/skel/.local/share/applications/cinnamon-settings-applets.desktop"
     },
     "skel/.flowork/settings.json": {
       "sha256": "af58eea6a985073efce4a1140359b980cf7c7b622847592fe83d8627631a6ffa",
@@ -43632,8 +43782,8 @@
       "target": "/usr/local/bin/agent-desktop"
     },
     "system/bin/flowork-settings": {
-      "sha256": "88e86cfbbbd949fcd98498593febdeb36770fd54d45dc11a36710d0c0299029e",
-      "size": 469,
+      "sha256": "e3b48e62cee9bb48dcaf6c579a6c63574d4e5717476e385bf9ab88f3ae9c6206",
+      "size": 557,
       "mode": "775",
       "target": "/usr/local/bin/flowork-settings"
     },
@@ -43650,9 +43800,9 @@
       "target": "/usr/local/bin/skillevaluator"
     },
     "system/bin/flowork-quick-uninstall": {
-      "sha256": "e8bb6a9d445b2772c50b268a5d3ee7648ff3cca678a940e4997011cffbed1abb",
-      "size": 15902,
-      "mode": "775",
+      "sha256": "26f9deee98158243e0948eaea6554ceaba89baf978ff44c5e4dd423164e056f6",
+      "size": 17667,
+      "mode": "755",
       "target": "/usr/local/bin/flowork-quick-uninstall"
     },
     "system/bin/xflock4": {
@@ -43776,9 +43926,9 @@
       "target": "/usr/local/bin/fl-edit"
     },
     "system/bin/flowork-power-menu": {
-      "sha256": "6dcc101405b95febee7e7a788bcd27d41b05841b671334b31007713ef1d49df0",
-      "size": 616,
-      "mode": "775",
+      "sha256": "5c1c148fd55444f826c218506abef59926b9862325b36395dec20a3273d7b4f1",
+      "size": 963,
+      "mode": "755",
       "target": "/usr/local/bin/flowork-power-menu"
     },
     "system/bin/uv": {
@@ -44273,12 +44423,6 @@
       "mode": "664",
       "target": "/usr/share/applications/flowork-connector.desktop"
     },
-    "system/applications/flowork-wallpaper-settings.desktop": {
-      "sha256": "8a7e4342b7a3aaf3f92b352a392d436440eab22c340750eecafe6e2c31266d57",
-      "size": 425,
-      "mode": "664",
-      "target": "/usr/share/applications/flowork-wallpaper-settings.desktop"
-    },
     "system/applications/org.gnome.Evince.desktop": {
       "sha256": "e4e44c49f6c8f66bf7847faa426732f69fe7ef45b00507cc0d77ee968372ed7c",
       "size": 1459,
@@ -44418,9 +44562,9 @@
       "target": "/opt/floworkos/iso-builder/package-assets.sh"
     },
     "iso-builder/build-live-iso.sh": {
-      "sha256": "99ab77fdbdb8b2f10738db54c866900a94957e80ae38e987f354b7218f350092",
-      "size": 91075,
-      "mode": "775",
+      "sha256": "be410c06ad815e0a47baa2e586e574656539fee625fcce90ebeea0ea331d3810",
+      "size": 95516,
+      "mode": "755",
       "target": "/opt/floworkos/iso-builder/build-live-iso.sh"
     },
     "iso-builder/release-iso.sh": {
@@ -45416,7 +45560,7 @@
       "target": "/etc/skel/.config/systemd/user/flowork-volume-mrflow.service"
     },
     "skel/.config/systemd/user/default.target.wants/flowork-motion-ambient.service": {
-      "link_target": "../flowork-motion-ambient.service",
+      "link_target": "/opt/floworkos/system/systemd/flowork-motion-ambient.service",
       "target": "/etc/skel/.config/systemd/user/default.target.wants/flowork-motion-ambient.service"
     },
     "skel/.config/systemd/user/default.target.wants/flowork-android-subsystem.service": {
@@ -45508,7 +45652,7 @@
       "target": "/etc/skel/.config/systemd/user/default.target.wants/flowork-menu-autoclose.service"
     },
     "skel/.config/systemd/user/graphical-session.target.wants/flowork-motion-ambient.service": {
-      "link_target": "../flowork-motion-ambient.service",
+      "link_target": "/opt/floworkos/system/systemd/flowork-motion-ambient.service",
       "target": "/etc/skel/.config/systemd/user/graphical-session.target.wants/flowork-motion-ambient.service"
     },
     "skel/.config/systemd/user/graphical-session.target.wants/flowork-ambient-wings.service": {
