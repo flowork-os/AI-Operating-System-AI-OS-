@@ -81,22 +81,40 @@ fn flowork_asset_path(filename: &str) -> Result<PathBuf, String> {
         .ok_or_else(|| format!("asset file was not found: {filename}"))
 }
 
-pub(crate) unsafe fn render_scene(
+pub(crate) unsafe fn draw_scene_layers(
     cr: *mut c_void,
     screen_w: i32,
     screen_h: i32,
     hovered_tengah_layer: Option<usize>,
 ) {
     cairo_save(cr);
-    cairo_set_operator(cr, CAIRO_OPERATOR_CLEAR);
-    cairo_paint(cr);
-    cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
     viewport_transform(screen_w, screen_h).apply(cr);
     crate::tengah_scene::draw_layers(cr, hovered_tengah_layer);
     cairo_restore(cr);
 }
 
-unsafe fn draw_text(
+pub(crate) unsafe fn draw_readable_text(
+    cr: *mut c_void,
+    value: &str,
+    x: f64,
+    y: f64,
+    size: f64,
+    color: (f64, f64, f64, f64),
+    bold: bool,
+) {
+    draw_text(
+        cr,
+        value,
+        x + 1.2,
+        y + 1.2,
+        size,
+        (0.0, 0.0, 0.0, 0.96),
+        bold,
+    );
+    draw_text(cr, value, x, y, size, color, bold);
+}
+
+pub(crate) unsafe fn draw_text(
     cr: *mut c_void,
     value: &str,
     x: f64,

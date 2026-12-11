@@ -2,7 +2,11 @@
 
 mod desktop_scene;
 mod ffi;
+mod music_widget;
+mod system_stats_widget;
 mod tengah_scene;
+mod top_process_widget;
+mod widget_geometry;
 
 use ffi::*;
 use std::ffi::{c_char, c_int, c_void, CStr, CString, OsString};
@@ -57,6 +61,9 @@ struct DesktopState {
     screen_w: i32,
     screen_h: i32,
     hovered_tengah_layer: Option<usize>,
+    music_widget: music_widget::MusicWidget,
+    system_stats_widget: system_stats_widget::SystemStatsWidget,
+    top_process_widget: top_process_widget::TopProcessWidget,
     input_region_initialized: bool,
 }
 
@@ -90,12 +97,19 @@ unsafe extern "C" fn on_draw(widget: *mut c_void, cr: *mut c_void, _data: *mut c
     gtk_window_get_position(widget, &mut window_x, &mut window_y);
     cairo_save(cr);
     cairo_translate(cr, -(window_x as f64), -(window_y as f64));
-    desktop_scene::render_scene(
+    state
+        .system_stats_widget
+        .draw(cr, state.screen_w, state.screen_h);
+    state
+        .top_process_widget
+        .draw(cr, state.screen_w, state.screen_h);
+    desktop_scene::draw_scene_layers(
         cr,
         state.screen_w,
         state.screen_h,
         state.hovered_tengah_layer,
     );
+    state.music_widget.draw(cr, state.screen_w, state.screen_h);
     cairo_restore(cr);
     0
 }
@@ -112,8 +126,41 @@ unsafe extern "C" fn on_pointer_motion(
     let (x, y) = pointer_event_coordinates(event.x, event.y, event.x_root, event.y_root);
     let state = &mut *GLOBAL_STATE;
     let hovered = tengah_scene::hover_target(x, y, state.screen_w, state.screen_h);
-    if state.hovered_tengah_layer != hovered {
-        state.hovered_tengah_layer = hovered;
+    let layer_changed = state.hovered_tengah_layer != hovered;
+    state.hovered_tengah_layer = hovered;
+    let (music_changed, layout_changed) =
+        match state
+            .music_widget
+            .pointer_motion(x, y, state.screen_w, state.screen_h)
+        {
+            Ok(result) => result,
+            Err(error) => {
+                report_dock_error(&format!("Music player widget: {error}"));
+                gtk_widget_queue_draw(widget);
+                return 1;
+            }
+        };
+    let (stats_changed, stats_layout_changed) =
+        state
+            .system_stats_widget
+            .pointer_motion(x, y, state.screen_w, state.screen_h);
+    let (process_changed, process_layout_changed) =
+        state
+            .top_process_widget
+            .pointer_motion(x, y, state.screen_w, state.screen_h);
+    if (layout_changed || stats_layout_changed || process_layout_changed)
+        && state.input_region_initialized
+    {
+        state.input_region_initialized = configure_desktop_overlay_input_region(
+            widget,
+            state.screen_w,
+            state.screen_h,
+            &state.music_widget,
+            &state.system_stats_widget,
+            &state.top_process_widget,
+        );
+    }
+    if layer_changed || music_changed || stats_changed || process_changed {
         gtk_widget_queue_draw(widget);
     }
     1
@@ -128,14 +175,17 @@ unsafe extern "C" fn on_pointer_leave(
         return 0;
     }
     let state = &mut *GLOBAL_STATE;
-    if state.hovered_tengah_layer.take().is_some() {
+    let layer_changed = state.hovered_tengah_layer.take().is_some();
+    let music_changed = state.music_widget.pointer_leave();
+    let stats_changed = state.system_stats_widget.pointer_leave();
+    if layer_changed || music_changed || stats_changed {
         gtk_widget_queue_draw(widget);
     }
     1
 }
 
 unsafe extern "C" fn on_pointer_button_press(
-    _widget: *mut c_void,
+    widget: *mut c_void,
     event: *mut GdkEventButton,
     _data: *mut c_void,
 ) -> c_int {
@@ -143,11 +193,92 @@ unsafe extern "C" fn on_pointer_button_press(
         return 0;
     }
     let event = *event;
-    if event.button != 1 {
+    if event.button != 1 && event.button != 3 {
         return 0;
     }
     let (x, y) = pointer_event_coordinates(event.x, event.y, event.x_root, event.y_root);
-    let state = &*GLOBAL_STATE;
+    let state = &mut *GLOBAL_STATE;
+    match state
+        .music_widget
+        .pointer_press(event.button, x, y, state.screen_w, state.screen_h)
+    {
+        Ok((true, layout_changed)) => {
+            if layout_changed && state.input_region_initialized {
+                state.input_region_initialized = configure_desktop_overlay_input_region(
+                    widget,
+                    state.screen_w,
+                    state.screen_h,
+                    &state.music_widget,
+                    &state.system_stats_widget,
+                    &state.top_process_widget,
+                );
+            }
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+        Ok((false, _)) => {}
+        Err(error) => {
+            report_dock_error(&format!("Music player widget: {error}"));
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+    }
+    match state.system_stats_widget.pointer_press(
+        event.button,
+        x,
+        y,
+        state.screen_w,
+        state.screen_h,
+    ) {
+        Ok((true, layout_changed)) => {
+            if layout_changed && state.input_region_initialized {
+                state.input_region_initialized = configure_desktop_overlay_input_region(
+                    widget,
+                    state.screen_w,
+                    state.screen_h,
+                    &state.music_widget,
+                    &state.system_stats_widget,
+                    &state.top_process_widget,
+                );
+            }
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+        Ok((false, _)) => {}
+        Err(error) => {
+            report_dock_error(&format!("System stats widget: {error}"));
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+    }
+    match state
+        .top_process_widget
+        .pointer_press(event.button, x, y, state.screen_w, state.screen_h)
+    {
+        Ok((true, layout_changed)) => {
+            if layout_changed && state.input_region_initialized {
+                state.input_region_initialized = configure_desktop_overlay_input_region(
+                    widget,
+                    state.screen_w,
+                    state.screen_h,
+                    &state.music_widget,
+                    &state.system_stats_widget,
+                    &state.top_process_widget,
+                );
+            }
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+        Ok((false, _)) => {}
+        Err(error) => {
+            report_dock_error(&format!("Top process widget: {error}"));
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+    }
+    if event.button != 1 {
+        return 0;
+    }
     if let Some(action) = tengah_scene::hover_target(x, y, state.screen_w, state.screen_h)
         .and_then(dock_action_for_layer)
     {
@@ -155,6 +286,49 @@ unsafe extern "C" fn on_pointer_button_press(
         return 1;
     }
     0
+}
+
+unsafe extern "C" fn on_pointer_button_release(
+    widget: *mut c_void,
+    event: *mut GdkEventButton,
+    _data: *mut c_void,
+) -> c_int {
+    if event.is_null() || GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    if (*event).button != 1 {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    let music_result = state.music_widget.pointer_release();
+    let stats_result = state.system_stats_widget.pointer_release();
+    let process_result = state.top_process_widget.pointer_release();
+    let mut handled = false;
+    match music_result {
+        Ok(changed) => handled |= changed,
+        Err(error) => {
+            report_dock_error(&format!("Music player widget: {error}"));
+            handled = true;
+        }
+    }
+    match stats_result {
+        Ok(changed) => handled |= changed,
+        Err(error) => {
+            report_dock_error(&format!("System stats widget: {error}"));
+            handled = true;
+        }
+    }
+    match process_result {
+        Ok(changed) => handled |= changed,
+        Err(error) => {
+            report_dock_error(&format!("Top process widget: {error}"));
+            handled = true;
+        }
+    }
+    if handled {
+        gtk_widget_queue_draw(widget);
+    }
+    handled as c_int
 }
 
 fn launch_dock_action(action: DockAction) {
@@ -290,6 +464,9 @@ unsafe fn configure_desktop_overlay_input_region(
     widget: *mut c_void,
     screen_w: i32,
     screen_h: i32,
+    music_widget: &music_widget::MusicWidget,
+    system_stats_widget: &system_stats_widget::SystemStatsWidget,
+    top_process_widget: &top_process_widget::TopProcessWidget,
 ) -> bool {
     let gdk_window = gtk_widget_get_window(widget);
     let display = gdk_display_get_default();
@@ -313,7 +490,11 @@ unsafe fn configure_desktop_overlay_input_region(
     let viewport = desktop_scene::viewport_transform(screen_w, screen_h);
     let to_i16 = |value: f64| value.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16;
     let to_u16 = |value: f64| value.ceil().clamp(1.0, u16::MAX as f64) as u16;
-    let rectangles = tengah_scene::input_rectangles()
+    let mut reference_rectangles = tengah_scene::input_rectangles();
+    reference_rectangles.push(music_widget.input_rectangle());
+    reference_rectangles.push(system_stats_widget.input_rectangle());
+    reference_rectangles.push(top_process_widget.input_rectangle());
+    let rectangles = reference_rectangles
         .into_iter()
         .map(|(x, y, width, height)| XRectangle {
             x: to_i16(viewport.offset_x + x as f64 * viewport.scale - window_x as f64),
@@ -389,10 +570,72 @@ unsafe extern "C" fn on_refresh(user_data: *mut c_void) -> c_int {
         return 0;
     }
     if !user_data.is_null() {
-        state.input_region_initialized =
-            configure_desktop_overlay_input_region(user_data, state.screen_w, state.screen_h);
+        state.input_region_initialized = configure_desktop_overlay_input_region(
+            user_data,
+            state.screen_w,
+            state.screen_h,
+            &state.music_widget,
+            &state.system_stats_widget,
+            &state.top_process_widget,
+        );
     }
     (!state.input_region_initialized) as c_int
+}
+
+unsafe extern "C" fn on_music_refresh(user_data: *mut c_void) -> c_int {
+    if GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    let (changed, error) = state.music_widget.refresh();
+    if let Some(error) = error {
+        report_dock_error(&format!("Music player widget: {error}"));
+    }
+    if changed && !user_data.is_null() {
+        gtk_widget_queue_draw(user_data);
+    }
+    1
+}
+
+unsafe extern "C" fn on_music_animation_tick(user_data: *mut c_void) -> c_int {
+    if GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    if state.music_widget.animation_tick() && !user_data.is_null() {
+        gtk_widget_queue_draw(user_data);
+    }
+    1
+}
+
+unsafe extern "C" fn on_system_stats_refresh(user_data: *mut c_void) -> c_int {
+    if GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    let (changed, error) = state.system_stats_widget.refresh();
+    if let Some(error) = error {
+        report_dock_error(&format!("System stats widget: {error}"));
+    }
+    if changed && !user_data.is_null() {
+        gtk_widget_queue_draw(user_data);
+    }
+    1
+}
+
+unsafe extern "C" fn on_top_process_refresh(user_data: *mut c_void) -> c_int {
+    if GLOBAL_STATE.is_null() {
+        return 0;
+    }
+    let state = &mut *GLOBAL_STATE;
+    let (changed, error) = state.top_process_widget.refresh();
+    if let Some(error) = error {
+        report_dock_error(&format!("Top process widget: {error}"));
+    }
+    if changed && !user_data.is_null() {
+        gtk_widget_queue_draw(user_data);
+    }
+    1
 }
 
 unsafe fn configure_wayland_layer_shell(window: *mut c_void) -> Result<(), String> {
@@ -488,10 +731,48 @@ fn main() {
         }
         let screen_w = gdk_screen_get_width(screen);
         let screen_h = gdk_screen_get_height(screen);
+        let music_widget = match music_widget::MusicWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not initialize the music player widget; using defaults: {error}"
+                ));
+                music_widget::MusicWidget::default()
+            }
+        };
+        let system_stats_widget = match system_stats_widget::SystemStatsWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not load system stats widget settings; using defaults: {error}"
+                ));
+                match system_stats_widget::SystemStatsWidget::with_defaults() {
+                    Ok(widget) => widget,
+                    Err(error) => {
+                        report_dock_error(&format!(
+                            "Could not start GPU telemetry; CPU and RAM statistics remain available: {error}"
+                        ));
+                        system_stats_widget::SystemStatsWidget::fallback()
+                    }
+                }
+            }
+        };
+        let top_process_widget = match top_process_widget::TopProcessWidget::new() {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not load top process widget settings; using defaults: {error}"
+                ));
+                top_process_widget::TopProcessWidget::fallback()
+            }
+        };
         let state = Box::new(DesktopState {
             screen_w,
             screen_h,
             hovered_tengah_layer: None,
+            music_widget,
+            system_stats_widget,
+            top_process_widget,
             input_region_initialized: false,
         });
         GLOBAL_STATE = Box::into_raw(state);
@@ -526,20 +807,28 @@ fn main() {
         g_signal_connect_data(
             window,
             draw_signal.as_ptr(),
-            Some(std::mem::transmute(on_draw as *const ())),
+            Some(std::mem::transmute::<*const (), unsafe extern "C" fn()>(
+                on_draw as *const (),
+            )),
             ptr::null_mut(),
             ptr::null_mut(),
             0,
         );
         gtk_widget_add_events(
             window,
-            GDK_POINTER_MOTION_MASK | GDK_LEAVE_NOTIFY_MASK | GDK_BUTTON_PRESS_MASK,
+            GDK_POINTER_MOTION_MASK
+                | GDK_BUTTON1_MOTION_MASK
+                | GDK_LEAVE_NOTIFY_MASK
+                | GDK_BUTTON_PRESS_MASK
+                | GDK_BUTTON_RELEASE_MASK,
         );
         let motion_signal = CString::new("motion-notify-event").expect("signal name is valid");
         g_signal_connect_data(
             window,
             motion_signal.as_ptr(),
-            Some(std::mem::transmute(on_pointer_motion as *const ())),
+            Some(std::mem::transmute::<*const (), unsafe extern "C" fn()>(
+                on_pointer_motion as *const (),
+            )),
             ptr::null_mut(),
             ptr::null_mut(),
             0,
@@ -548,7 +837,9 @@ fn main() {
         g_signal_connect_data(
             window,
             leave_signal.as_ptr(),
-            Some(std::mem::transmute(on_pointer_leave as *const ())),
+            Some(std::mem::transmute::<*const (), unsafe extern "C" fn()>(
+                on_pointer_leave as *const (),
+            )),
             ptr::null_mut(),
             ptr::null_mut(),
             0,
@@ -557,7 +848,21 @@ fn main() {
         g_signal_connect_data(
             window,
             button_signal.as_ptr(),
-            Some(std::mem::transmute(on_pointer_button_press as *const ())),
+            Some(std::mem::transmute::<*const (), unsafe extern "C" fn()>(
+                on_pointer_button_press as *const (),
+            )),
+            ptr::null_mut(),
+            ptr::null_mut(),
+            0,
+        );
+        let button_release_signal =
+            CString::new("button-release-event").expect("signal name is valid");
+        g_signal_connect_data(
+            window,
+            button_release_signal.as_ptr(),
+            Some(std::mem::transmute::<*const (), unsafe extern "C" fn()>(
+                on_pointer_button_release as *const (),
+            )),
             ptr::null_mut(),
             ptr::null_mut(),
             0,
@@ -565,11 +870,21 @@ fn main() {
 
         gtk_widget_show_all(window);
         if let Some(state) = GLOBAL_STATE.as_mut() {
-            state.input_region_initialized =
-                configure_desktop_overlay_input_region(window, screen_w, screen_h);
+            state.input_region_initialized = configure_desktop_overlay_input_region(
+                window,
+                screen_w,
+                screen_h,
+                &state.music_widget,
+                &state.system_stats_widget,
+                &state.top_process_widget,
+            );
         }
 
         g_timeout_add(1000, Some(on_refresh), window);
+        g_timeout_add(500, Some(on_music_refresh), window);
+        g_timeout_add(100, Some(on_music_animation_tick), window);
+        g_timeout_add(500, Some(on_system_stats_refresh), window);
+        g_timeout_add(1000, Some(on_top_process_refresh), window);
         gtk_main();
     }
 }

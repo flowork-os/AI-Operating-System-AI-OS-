@@ -27,6 +27,7 @@ pub const CAIRO_FONT_WEIGHT_BOLD: c_int = 1;
 pub const GDK_BUTTON_PRESS_MASK: c_int = 1 << 8;
 pub const GDK_BUTTON_RELEASE_MASK: c_int = 1 << 9;
 pub const GDK_POINTER_MOTION_MASK: c_int = 1 << 2;
+pub const GDK_BUTTON1_MOTION_MASK: c_int = 1 << 5;
 pub const GDK_ENTER_NOTIFY_MASK: c_int = 1 << 12;
 pub const GDK_LEAVE_NOTIFY_MASK: c_int = 1 << 13;
 pub const GDK_SCROLL_MASK: c_int = 1 << 21;
