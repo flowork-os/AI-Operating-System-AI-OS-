@@ -440,24 +440,6 @@ unsafe extern "C" fn on_pointer_button_press(
             return 1;
         }
     }
-    match state.folder_shortcuts_widget.pointer_press(
-        event.button,
-        x,
-        y,
-        state.screen_w,
-        state.screen_h,
-    ) {
-        Ok(true) => {
-            gtk_widget_queue_draw(widget);
-            return 1;
-        }
-        Ok(false) => {}
-        Err(error) => {
-            report_dock_error(&format!("Folder shortcuts widget: {error}"));
-            gtk_widget_queue_draw(widget);
-            return 1;
-        }
-    }
     match state
         .music_widget
         .pointer_press(event.button, x, y, state.screen_w, state.screen_h)
@@ -483,6 +465,24 @@ unsafe extern "C" fn on_pointer_button_press(
         Ok((false, _)) => {}
         Err(error) => {
             report_dock_error(&format!("Music player widget: {error}"));
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+    }
+    match state.folder_shortcuts_widget.pointer_press(
+        event.button,
+        x,
+        y,
+        state.screen_w,
+        state.screen_h,
+    ) {
+        Ok(true) => {
+            gtk_widget_queue_draw(widget);
+            return 1;
+        }
+        Ok(false) => {}
+        Err(error) => {
+            report_dock_error(&format!("Folder shortcuts widget: {error}"));
             gtk_widget_queue_draw(widget);
             return 1;
         }

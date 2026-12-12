@@ -1,15 +1,15 @@
 {
   "format_version": "1.1",
-  "generated_at": "2026-12-12T01:37:31Z",
+  "generated_at": "2026-12-12T02:40:02Z",
   "version": "1.0.0",
-  "manifest_id": "0f5ee0df3b6c190598a84058099cf2778e7f6dd08616424ed9a7c8689e27249c",
+  "manifest_id": "cb24dba256aa289fa9d817895fd261f2f4024404e27593dfafaef0d82342f9ed",
   "commit": "",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
   "total_files": 7497,
   "total_symlinks": 305,
-  "total_bytes": 1635260625,
+  "total_bytes": 1635260727,
   "files": {
     "core/.gitignore": {
       "sha256": "b639b3ceac47da8b9a5467d315d59dbf8119ff2e31bf6902d2357b3993680abb",
@@ -6816,8 +6816,8 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/wallpaper_widget.rs"
     },
     "core/engine/flowork-desktop-hub/src/music_widget.rs": {
-      "sha256": "313c7f705583d93b122040f72ab986727384cca26f62a2d88d2561eb84ae933b",
-      "size": 58475,
+      "sha256": "0504412315e0a19b674a1a68235761e51831342eb70ba0efebfc9cf1b1325211",
+      "size": 58577,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/music_widget.rs"
     },
@@ -6852,9 +6852,9 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/chrome_profile_widget.rs"
     },
     "core/engine/flowork-desktop-hub/src/main.rs": {
-      "sha256": "61a8efc565445ed99ca6dbc031c7429f97f61c7cb4cf3447e821485a71471c0a",
+      "sha256": "d93f08e11a4eabf621d9373b64905290e168c362c3746dc2c67f2902751b1c6b",
       "size": 49750,
-      "mode": "664",
+      "mode": "644",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/main.rs"
     },
     "core/engine/flowork-desktop-hub/src/ffi.rs": {

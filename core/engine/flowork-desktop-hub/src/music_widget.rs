@@ -16,26 +16,26 @@ use std::thread;
 use std::time::Duration;
 
 const DEFAULT_LAYOUT: WidgetLayout = WidgetLayout {
-    width: 380.0,
-    height: 330.0,
+    width: 512.0,
+    height: 260.0,
     volume: 100.0,
     looping: false,
     corners: [
         Point {
-            x: 1330.0,
-            y: 408.0,
+            x: 1737.0,
+            y: 744.0,
         },
         Point {
-            x: 1710.0,
-            y: 408.0,
+            x: 2249.0,
+            y: 744.0,
         },
         Point {
-            x: 1710.0,
-            y: 738.0,
+            x: 2249.0,
+            y: 1004.0,
         },
         Point {
-            x: 1330.0,
-            y: 738.0,
+            x: 1737.0,
+            y: 1004.0,
         },
     ],
 };
@@ -229,9 +229,6 @@ fn transport_control_if_loaded(control: Control, loaded_track: bool) -> Option<C
 }
 
 #[derive(Clone, Copy)]
-struct DragState;
-
-#[derive(Clone, Copy)]
 struct Rect {
     x: f64,
     y: f64,
@@ -249,7 +246,7 @@ pub(crate) struct MusicWidget {
     layout: WidgetLayout,
     config_path: Option<PathBuf>,
     hovered: Option<Control>,
-    drag: Option<DragState>,
+    volume_dragging: bool,
     picker: Option<Receiver<Result<Option<PathBuf>, String>>>,
     player: Option<Child>,
     socket_path: Option<PathBuf>,
@@ -270,7 +267,7 @@ impl Default for MusicWidget {
             layout: DEFAULT_LAYOUT,
             config_path: None,
             hovered: None,
-            drag: None,
+            volume_dragging: false,
             picker: None,
             player: None,
             socket_path: None,
@@ -347,7 +344,7 @@ impl MusicWidget {
             Some(Control::Loop) => self.toggle_looping()?,
             Some(Control::Volume) => {
                 self.set_volume(volume_at(self.layout.width, local_x))?;
-                self.drag = Some(DragState);
+                self.volume_dragging = true;
             }
             Some(control @ (Control::TogglePlayback | Control::Previous | Control::Next)) => {
                 if let Some(control) = transport_control_if_loaded(control, self.loaded_track) {
@@ -369,7 +366,7 @@ impl MusicWidget {
                 self.position = self.duration * percent / 100.0;
             }
             Some(Control::Progress) => {}
-            _ => return Ok((false, false)),
+            None => return Ok((false, false)),
         }
         Ok((true, false))
     }
@@ -427,14 +424,14 @@ impl MusicWidget {
         screen_h: i32,
     ) -> Result<(bool, bool), String> {
         let mut volume_changed = false;
-        if self.drag.is_some() {
+        if self.volume_dragging {
             let pointer = self.logical_point(x, y, screen_w, screen_h);
             if let Some((local_x, _)) = self.layout.local_point(pointer) {
                 if local_x.is_finite() {
                     match self.set_volume(volume_at(self.layout.width, local_x)) {
                         Ok(changed) => volume_changed = changed,
                         Err(error) => {
-                            self.drag = None;
+                            self.volume_dragging = false;
                             return Err(error);
                         }
                     }
@@ -442,7 +439,7 @@ impl MusicWidget {
             }
         }
 
-        let next_hover = if self.drag.is_none() {
+        let next_hover = if !self.volume_dragging {
             let point = self.logical_point(x, y, screen_w, screen_h);
             if point_in_polygon(self.layout.corners, point) {
                 self.layout
@@ -460,7 +457,8 @@ impl MusicWidget {
     }
 
     pub(crate) fn pointer_release(&mut self) -> Result<bool, String> {
-        if self.drag.take().is_some() {
+        if self.volume_dragging {
+            self.volume_dragging = false;
             self.save_layout()?;
             Ok(true)
         } else {
@@ -1572,8 +1570,8 @@ mod tests {
     }
 
     #[test]
-    fn default_player_layout_fits_the_top_right_panel() {
-        assert_eq!(DEFAULT_LAYOUT.input_rectangle(), (1330, 408, 380, 330));
+    fn default_player_layout_fits_under_crypto_and_folder_widgets() {
+        assert_eq!(DEFAULT_LAYOUT.input_rectangle(), (1737, 744, 512, 260));
         assert!(DEFAULT_LAYOUT.validate().is_ok());
     }
 
@@ -1766,24 +1764,26 @@ mod tests {
     fn music_player_position_is_locked_and_right_click_has_no_edit_action() {
         let mut widget = MusicWidget::default();
         let original_layout = widget.layout;
-        let center = original_layout
-            .point_from_local(original_layout.width * 0.5, original_layout.height * 0.5);
+        let blank_area = original_layout.point_from_local(original_layout.width * 0.5, 120.0);
         assert_eq!(
             widget
-                .pointer_press(3, center.x, center.y, 2560, 1080)
+                .pointer_press(3, blank_area.x, blank_area.y, 2560, 1080)
                 .unwrap(),
             (false, false)
         );
-        let corner = original_layout.corners[0];
         assert_eq!(
             widget
-                .pointer_press(1, corner.x, corner.y, 2560, 1080)
+                .pointer_press(1, blank_area.x, blank_area.y, 2560, 1080)
                 .unwrap(),
             (false, false)
         );
-        widget
-            .pointer_motion(corner.x + 50.0, corner.y + 50.0, 2560, 1080)
-            .unwrap();
+        assert_eq!(
+            widget
+                .pointer_motion(blank_area.x + 24.0, blank_area.y + 18.0, 2560, 1080)
+                .unwrap(),
+            (false, false)
+        );
+        assert!(!widget.pointer_release().unwrap());
         assert_eq!(widget.layout, original_layout);
         assert_eq!(widget.input_rectangle(), original_layout.input_rectangle());
     }
