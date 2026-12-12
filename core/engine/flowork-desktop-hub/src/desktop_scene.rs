@@ -42,6 +42,10 @@ pub(crate) fn load_flowork_asset_manifest<T: serde::de::DeserializeOwned>(
 
 pub(crate) fn load_flowork_skin_surface(filename: &str) -> Result<usize, String> {
     let path = flowork_asset_path(filename)?;
+    load_png_surface(&path)
+}
+
+pub(crate) fn load_png_surface(path: &Path) -> Result<usize, String> {
     let path_string = path.to_string_lossy();
     let path_cstring = CString::new(path_string.as_bytes())
         .map_err(|error| format!("invalid asset path: {error}"))?;

@@ -204,6 +204,8 @@ Hasil build akan tersimpan di:
 ### 5. Jaminan Desktop Rust dan Widget
 Preflight memeriksa binary `flowork-desktop-hub`, modul widget musik/statistik/proses, serta setiap file PNG layer dan glow yang dirujuk `assets/tengah-desktop/manifest.json`. Sebelum membuat SquashFS, builder menyelaraskan unit `flowork-motion-ambient.service` ke renderer Rust dan menyiapkannya untuk profil Live serta pengguna baru. Builder juga membawa posisi widget yang tersimpan dan preferensi volume/auto-loop ke profil tersebut, tanpa menyalin path folder musik pribadi. Karena SquashFS mengambil root filesystem host, `/opt/floworkos/engine/flowork-desktop-hub` harus berisi sumber dan aset terbaru agar glass artwork, kontrol musik, CPU/RAM/GPU, dan daftar proses tersedia di ISO.
 
+Setelan Chrome Profile Manager disimpan per pengguna di `$XDG_CONFIG_HOME/flowork/chrome-profile-widget.json` (default: `~/.config/flowork/chrome-profile-widget.json`). Berkas ini tidak disinkronkan ke `/etc/skel` atau `/home/flowork` dan dikecualikan dari SquashFS karena berisi pilihan profil lokal. Pada instalasi baru, Chrome boleh belum memiliki `Local State` dan JSON boleh belum ada; widget menggunakan slot kosong dan tidak menggagalkan startup.
+
 ---
 
 ## BAGIAN 4: CARA FLASHING ISO KE USB FLASHDISK
@@ -264,6 +266,7 @@ Flashdisk sekarang siap dicabut dan langsung digunakan untuk booting di PC UEFI 
 | **Token Pribadi** | `token`, `.env`, `*.env` | Berisi Personal Access Token GitHub dan kredensial developer. |
 | **Kunci Keamanan** | `id_rsa*`, `id_ed25519*`, `*.pem`, `*.pfx` | Kunci otentikasi SSH server dan sertifikat privat. |
 | **Privasi Pengguna** | Transkrip AI (`chats/*.jsonl`), database chat | Riwayat percakapan pengguna dan memori agen. |
+| **Setelan Chrome lokal** | `~/.config/flowork/chrome-profile-widget.json` | Pemetaan profil Chrome pribadi; jangan unggah ke Git atau sertakan ke ISO. |
 | **Data Download** | `*Downloads*`, `*downloads*` | File unduhan pribadi pengguna di host. |
 | **Sisa Sesi** | `.bash_history`, `.zsh_history`, cache browser | Jejak riwayat perintah dan histori penjelajahan web. |
 | **Build Artifacts** | `*.iso`, `initrd`, `flowork-iso-build/`, `*.blend` | File biner raksasa yang melanggar batas kuota GitHub (maks 50-100MB). |

@@ -107,6 +107,7 @@ history/*.sqlite*
 user_profile.json
 config/user_profile.json
 **/user_profile.json
+**/chrome-profile-widget.json
 
 # Unified Core Node Runtimes, Venvs & AI Models (Baked into ISO, excluded from Git)
 runtime/
