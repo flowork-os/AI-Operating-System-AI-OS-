@@ -206,6 +206,64 @@ impl ChromeProfileWidget {
         self.layout.input_rectangle()
     }
 
+    pub(crate) fn launcher_profiles(&self) -> Vec<(String, String)> {
+        self.profiles
+            .iter()
+            .map(|profile| (profile.directory.clone(), profile.name.clone()))
+            .collect()
+    }
+
+    pub(crate) fn load_launcher_profile_avatar(&mut self, directory: &str) -> Result<(), String> {
+        let profile = self
+            .profiles
+            .iter_mut()
+            .find(|profile| profile.directory == directory)
+            .ok_or_else(|| "The selected Chrome profile is no longer available".to_owned())?;
+        load_profile_avatar(profile)
+    }
+
+    pub(crate) unsafe fn draw_launcher_avatar(
+        &self,
+        cr: *mut c_void,
+        directory: &str,
+        center_x: f64,
+        center_y: f64,
+        size: f64,
+    ) -> bool {
+        let Some(profile) = self
+            .profiles
+            .iter()
+            .find(|profile| profile.directory == directory)
+        else {
+            return false;
+        };
+        let placement = BallPlacement {
+            x: center_x - size * 0.5,
+            y: center_y - size * 0.5,
+            width: size,
+            height: size,
+        };
+        draw_profile_avatar(cr, profile, placement);
+        draw_profile_glass(cr, placement);
+        true
+    }
+
+    pub(crate) fn open_profile_directory(&self, directory: &str) -> Result<(), String> {
+        if !is_safe_profile_directory(directory)
+            || !self
+                .profiles
+                .iter()
+                .any(|profile| profile.directory == directory)
+        {
+            return Err("The selected Chrome profile is no longer available".to_owned());
+        }
+        Command::new("google-chrome")
+            .arg(format!("--profile-directory={directory}"))
+            .spawn()
+            .map_err(|error| format!("could not open Chrome profile: {error}"))?;
+        Ok(())
+    }
+
     pub(crate) unsafe fn draw(&self, cr: *mut c_void, screen_w: i32, screen_h: i32) {
         cairo_save(cr);
         viewport_transform(screen_w, screen_h).apply(cr);
@@ -334,11 +392,7 @@ impl ChromeProfileWidget {
             .get(slot)
             .and_then(Option::as_ref)
             .ok_or_else(|| "The selected Chrome profile is no longer available".to_owned())?;
-        Command::new("google-chrome")
-            .arg(format!("--profile-directory={directory}"))
-            .spawn()
-            .map_err(|error| format!("could not open Chrome profile: {error}"))?;
-        Ok(())
+        self.open_profile_directory(directory)
     }
 
     fn choose_profile(&mut self, slot: usize) -> Result<(), String> {
@@ -613,7 +667,7 @@ fn profile_order(left: &str, right: &str) -> Ordering {
     key(left).cmp(&key(right))
 }
 
-fn is_safe_profile_directory(directory: &str) -> bool {
+pub(crate) fn is_safe_profile_directory(directory: &str) -> bool {
     let mut components = Path::new(directory).components();
     matches!(components.next(), Some(Component::Normal(_))) && components.next().is_none()
 }

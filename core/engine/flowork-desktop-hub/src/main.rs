@@ -1,5 +1,6 @@
 #![allow(non_camel_case_types)]
 
+mod app_grid_widget;
 mod chrome_profile_widget;
 mod crypto_prices_widget;
 mod desktop_scene;
@@ -78,6 +79,7 @@ struct DesktopState {
     storage_widget: storage_widget::StorageWidget,
     digital_clock_widget: digital_clock_widget::DigitalClockWidget,
     folder_shortcuts_widget: folder_shortcuts_widget::FolderShortcutsWidget,
+    app_grid_widget: app_grid_widget::AppGridWidget,
     github_trending_widget: github_trending_widget::GithubTrendingWidget,
     music_widget: music_widget::MusicWidget,
     system_stats_widget: system_stats_widget::SystemStatsWidget,
@@ -194,6 +196,12 @@ unsafe extern "C" fn on_draw(widget: *mut c_void, cr: *mut c_void, _data: *mut c
             state.screen_w,
             state.screen_h,
             state.hovered_tengah_layer,
+        );
+        state.app_grid_widget.draw(
+            cr,
+            state.screen_w,
+            state.screen_h,
+            &state.chrome_profile_widget,
         );
         state
             .folder_shortcuts_widget
@@ -363,6 +371,26 @@ unsafe extern "C" fn on_pointer_button_press(
     {
         gtk_widget_queue_draw(widget);
         return 1;
+    }
+    if let Some(slot) = tengah_scene::hover_target(x, y, state.screen_w, state.screen_h)
+        .and_then(app_grid_widget::slot_for_hover_id)
+    {
+        match state.app_grid_widget.pointer_press(
+            event.button,
+            slot,
+            &mut state.chrome_profile_widget,
+        ) {
+            Ok(true) => {
+                gtk_widget_queue_draw(widget);
+                return 1;
+            }
+            Ok(false) => {}
+            Err(error) => {
+                report_dock_error(&format!("Application grid widget: {error}"));
+                gtk_widget_queue_draw(widget);
+                return 1;
+            }
+        }
     }
     match state
         .wallpaper_widget
@@ -1159,13 +1187,23 @@ fn main() {
                 wallpaper_widget::WallpaperWidget::fallback()
             }
         };
-        let chrome_profile_widget = match chrome_profile_widget::ChromeProfileWidget::new() {
+        let mut chrome_profile_widget = match chrome_profile_widget::ChromeProfileWidget::new() {
             Ok(widget) => widget,
             Err(error) => {
                 report_dock_error(&format!(
                     "Could not load Chrome profile widget; using defaults: {error}"
                 ));
                 chrome_profile_widget::ChromeProfileWidget::fallback()
+            }
+        };
+        let app_grid_widget = match app_grid_widget::AppGridWidget::new(&mut chrome_profile_widget)
+        {
+            Ok(widget) => widget,
+            Err(error) => {
+                report_dock_error(&format!(
+                    "Could not load application grid settings; using defaults: {error}"
+                ));
+                app_grid_widget::AppGridWidget::fallback(&mut chrome_profile_widget)
             }
         };
         let crypto_prices_widget = match crypto_prices_widget::CryptoPricesWidget::new() {
@@ -1242,6 +1280,7 @@ fn main() {
             storage_widget,
             digital_clock_widget,
             folder_shortcuts_widget,
+            app_grid_widget,
             github_trending_widget,
             music_widget,
             system_stats_widget,

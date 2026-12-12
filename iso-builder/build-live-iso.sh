@@ -460,49 +460,60 @@ check_prerequisites() {
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/main.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/ffi.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/desktop_scene.rs" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/app_grid_widget.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/wallpaper_widget.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/chrome_profile_widget.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/music_widget.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/system_stats_widget.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/top_process_widget.rs" \
         "${FLOWORK_ROOT}/engine/flowork-desktop-hub/src/widget_geometry.rs" \
-        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/assets/tengah-desktop/manifest.json"; do
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/assets/tengah-desktop/manifest.json" \
+        "${FLOWORK_ROOT}/engine/flowork-desktop-hub/assets/tengah-desktop/music-pattern.json"; do
         if [ ! -f "$desktop_component" ]; then
             echo "│ [✗] Missing Rust desktop widget or artwork component: ${desktop_component}"
             return 1
         fi
     done
     local desktop_asset_root="${FLOWORK_ROOT}/engine/flowork-desktop-hub/assets/tengah-desktop"
-    if ! python3 - "${desktop_asset_root}/manifest.json" "$desktop_asset_root" <<'PY_DESKTOP_ASSETS'
+    if ! python3 "$desktop_asset_root" <<'PY_DESKTOP_ASSETS'
 import json
 import pathlib
 import sys
 
-manifest_path = pathlib.Path(sys.argv[1])
-asset_root = pathlib.Path(sys.argv[2]).resolve()
+asset_root = pathlib.Path(sys.argv[1]).resolve()
 try:
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    layers = manifest.get("layers")
-    if not isinstance(layers, list) or not layers:
-        raise ValueError("manifest has no layers")
     missing = []
-    for layer in layers:
-        if not isinstance(layer, dict):
-            raise ValueError("manifest contains an invalid layer")
-        glow = layer.get("glow")
-        if not isinstance(glow, dict):
-            raise ValueError("layer glow metadata is missing")
-        for relative in (layer.get("file"), glow.get("file")):
-            if not isinstance(relative, str):
-                raise ValueError("layer or glow file path is missing")
-            asset = (asset_root / relative).resolve()
-            try:
-                asset.relative_to(asset_root)
-            except ValueError:
-                missing.append(relative)
-            else:
-                if not asset.is_file():
-                    missing.append(relative)
+    for manifest_name in ("manifest.json", "music-pattern.json"):
+        manifest_path = asset_root / manifest_name
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        layers = manifest.get("layers")
+        if not isinstance(layers, list) or not layers:
+            raise ValueError(f"{manifest_name} has no layers")
+        for layer in layers:
+            if not isinstance(layer, dict):
+                raise ValueError(f"{manifest_name} contains an invalid layer")
+            hoverable = layer.get("hoverable", True)
+            if not isinstance(hoverable, bool):
+                raise ValueError(f"{manifest_name} contains an invalid hoverable flag")
+            glow = layer.get("glow")
+            if hoverable and not isinstance(glow, dict):
+                raise ValueError(f"{manifest_name} hoverable layer has no glow metadata")
+            if not hoverable and glow is not None:
+                raise ValueError(f"{manifest_name} static layer has unexpected glow metadata")
+            relatives = [layer.get("file")]
+            if hoverable:
+                relatives.append(glow.get("file"))
+            for relative in relatives:
+                if not isinstance(relative, str):
+                    raise ValueError(f"{manifest_name} layer or glow file path is missing")
+                asset = (asset_root / relative).resolve()
+                try:
+                    asset.relative_to(asset_root)
+                except ValueError:
+                    missing.append(f"{manifest_name}:{relative}")
+                else:
+                    if not asset.is_file():
+                        missing.append(f"{manifest_name}:{relative}")
     if missing:
         raise FileNotFoundError(", ".join(missing))
 except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
@@ -821,6 +832,22 @@ for cfg in configs_to_sync:
 
 print("   → Preserving Flowork desktop widget layouts and player preferences...")
 widget_settings = ("music-player.json", "system-stats.json", "top-processes.json")
+print("   → Excluding host-specific music and application-grid selections from ISO defaults...")
+host_specific_widget_preferences = ("music-folder.json", "app-grid.json")
+for t in targets:
+    config_dir = f"{t}/.config"
+    floworkos_config_dir = f"{config_dir}/floworkos"
+    widgets_config_dir = f"{floworkos_config_dir}/widgets"
+    config_paths = (config_dir, floworkos_config_dir, widgets_config_dir)
+    if any(os.path.islink(path) for path in config_paths):
+        raise SystemExit(
+            f"Refusing to clean host-specific widget preferences through a symlink: {widgets_config_dir}"
+        )
+    for preference in host_specific_widget_preferences:
+        preference_path = f"{widgets_config_dir}/{preference}"
+        if os.path.lexists(preference_path):
+            os.unlink(preference_path)
+
 for filename in widget_settings:
     source = f"{src_home}/.config/floworkos/widgets/{filename}"
     if not os.path.isfile(source):

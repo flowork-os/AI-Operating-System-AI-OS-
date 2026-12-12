@@ -158,6 +158,14 @@ extern "C" {
     pub fn gtk_widget_set_visual(widget: *mut c_void, visual: *mut c_void);
     pub fn gtk_widget_get_screen(widget: *mut c_void) -> *mut c_void;
     pub fn gtk_widget_get_window(widget: *mut c_void) -> *mut c_void;
+    pub fn gtk_icon_theme_get_default() -> *mut c_void;
+    pub fn gtk_icon_theme_load_icon(
+        icon_theme: *mut c_void,
+        icon_name: *const c_char,
+        size: c_int,
+        flags: c_int,
+        error: *mut *mut c_void,
+    ) -> *mut c_void;
     pub fn gtk_clipboard_get(selection: *mut c_void) -> *mut c_void;
     pub fn gtk_clipboard_set_text(clipboard: *mut c_void, text: *const c_char, len: c_int);
     pub fn gtk_clipboard_store(clipboard: *mut c_void);

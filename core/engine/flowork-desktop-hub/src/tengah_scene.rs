@@ -11,6 +11,7 @@ use std::sync::OnceLock;
 
 const HIT_ALPHA_THRESHOLD: u8 = 16;
 const ASSET_MANIFEST: &str = "tengah-desktop/manifest.json";
+const MUSIC_PATTERN_MANIFEST: &str = "tengah-desktop/music-pattern.json";
 const ASSET_DIRECTORY: &str = "tengah-desktop";
 
 #[derive(Deserialize)]
@@ -38,6 +39,7 @@ struct ManifestLayer {
     file: String,
     bounds: Bounds,
     z_index: i32,
+    #[serde(default)]
     hoverable: bool,
     glow: Option<ManifestGlow>,
 }
@@ -47,7 +49,8 @@ struct Layer {
     z_index: i32,
     bounds: Bounds,
     surface: usize,
-    glow_surface: usize,
+    hoverable: bool,
+    glow_surface: Option<usize>,
     glow_bounds: Bounds,
     alpha: Vec<u8>,
 }
@@ -73,52 +76,66 @@ fn cached_assets() -> Result<&'static Assets, String> {
 }
 
 fn load_assets() -> Result<Assets, String> {
-    let manifest: Manifest = crate::desktop_scene::load_flowork_asset_manifest(ASSET_MANIFEST)?;
+    let mut manifest: Manifest = crate::desktop_scene::load_flowork_asset_manifest(ASSET_MANIFEST)?;
     if manifest.layers.is_empty() {
         return Err("layer manifest contains no layers".to_owned());
     }
+    let music_pattern: Manifest =
+        crate::desktop_scene::load_flowork_asset_manifest(MUSIC_PATTERN_MANIFEST)?;
+    manifest.layers.extend(music_pattern.layers);
 
     let mut ids = HashSet::new();
     let mut layers = Vec::with_capacity(manifest.layers.len());
     for entry in manifest.layers {
-        if !entry.hoverable || entry.bounds.width <= 0 || entry.bounds.height <= 0 {
-            return Err(format!("invalid interactive layer {}", entry.hover_id));
+        if entry.bounds.width <= 0 || entry.bounds.height <= 0 {
+            return Err(format!("invalid layer bounds for {}", entry.file));
         }
-        if !ids.insert(entry.hover_id) {
-            return Err(format!("duplicate hover id {}", entry.hover_id));
-        }
-        let glow = entry
-            .glow
-            .ok_or_else(|| format!("layer {} has no hover glow", entry.hover_id))?;
-        if glow.bounds.width <= 0 || glow.bounds.height <= 0 {
-            return Err(format!("invalid glow bounds for layer {}", entry.hover_id));
-        }
-
         let surface = crate::desktop_scene::load_flowork_skin_surface(&format!(
             "{ASSET_DIRECTORY}/{}",
             entry.file
         ))?;
-        let glow_surface = crate::desktop_scene::load_flowork_skin_surface(&format!(
-            "{ASSET_DIRECTORY}/{}",
-            glow.file
-        ))?;
-        let alpha = unsafe { read_alpha(surface, entry.bounds, entry.hover_id)? };
-        let glow_surface_ptr = glow_surface as *mut c_void;
-        if unsafe { cairo_image_surface_get_width(glow_surface_ptr) } != glow.bounds.width
-            || unsafe { cairo_image_surface_get_height(glow_surface_ptr) } != glow.bounds.height
-        {
-            return Err(format!(
-                "layer {} glow dimensions do not match its manifest bounds",
-                entry.hover_id
-            ));
-        }
+        let (alpha, glow_surface, glow_bounds) = if entry.hoverable {
+            if !ids.insert(entry.hover_id) {
+                return Err(format!("duplicate hover id {}", entry.hover_id));
+            }
+            let glow = entry
+                .glow
+                .ok_or_else(|| format!("layer {} has no hover glow", entry.hover_id))?;
+            if glow.bounds.width <= 0 || glow.bounds.height <= 0 {
+                return Err(format!("invalid glow bounds for layer {}", entry.hover_id));
+            }
+            let glow_surface = crate::desktop_scene::load_flowork_skin_surface(&format!(
+                "{ASSET_DIRECTORY}/{}",
+                glow.file
+            ))?;
+            let glow_surface_ptr = glow_surface as *mut c_void;
+            if unsafe { cairo_image_surface_get_width(glow_surface_ptr) } != glow.bounds.width
+                || unsafe { cairo_image_surface_get_height(glow_surface_ptr) } != glow.bounds.height
+            {
+                return Err(format!(
+                    "layer {} glow dimensions do not match its manifest bounds",
+                    entry.hover_id
+                ));
+            }
+            (
+                unsafe { read_alpha(surface, entry.bounds, entry.hover_id)? },
+                Some(glow_surface),
+                glow.bounds,
+            )
+        } else {
+            if entry.glow.is_some() {
+                return Err(format!("static layer {} has a hover glow", entry.file));
+            }
+            (Vec::new(), None, entry.bounds)
+        };
         layers.push(Layer {
             hover_id: entry.hover_id,
             z_index: entry.z_index,
             bounds: entry.bounds,
             surface,
+            hoverable: entry.hoverable,
             glow_surface,
-            glow_bounds: glow.bounds,
+            glow_bounds,
             alpha,
         });
     }
@@ -164,6 +181,9 @@ unsafe fn read_alpha(surface: usize, bounds: Bounds, hover_id: usize) -> Result<
 }
 
 fn layer_input_rectangles(layer: &Layer) -> Vec<(i32, i32, i32, i32)> {
+    if !layer.hoverable {
+        return Vec::new();
+    }
     let width = layer.bounds.width as usize;
     let height = layer.bounds.height as usize;
     let mut active = std::collections::HashMap::<(usize, usize), usize>::new();
@@ -219,6 +239,27 @@ pub(crate) fn input_rectangles() -> Vec<(i32, i32, i32, i32)> {
     }
 }
 
+pub(crate) fn hover_layer_bounds(
+    hover_ids: std::ops::Range<usize>,
+) -> Result<Vec<(i32, i32, i32, i32)>, String> {
+    let assets = cached_assets()?;
+    hover_ids
+        .map(|hover_id| {
+            let layer = assets
+                .layers
+                .iter()
+                .find(|layer| layer.hoverable && layer.hover_id == hover_id)
+                .ok_or_else(|| format!("hover layer {hover_id} is unavailable"))?;
+            Ok((
+                layer.bounds.x,
+                layer.bounds.y,
+                layer.bounds.width,
+                layer.bounds.height,
+            ))
+        })
+        .collect()
+}
+
 pub(crate) fn hover_target(x: f64, y: f64, screen_w: i32, screen_h: i32) -> Option<usize> {
     let assets = cached_assets().ok()?;
     hover_target_in_layers(&assets.layers, x, y, screen_w, screen_h)
@@ -237,19 +278,23 @@ fn hover_target_in_layers(
     let viewport = viewport_transform(screen_w, screen_h);
     let logical_x = (x - viewport.offset_x) / viewport.scale;
     let logical_y = (y - viewport.offset_y) / viewport.scale;
-    layers.iter().rev().find_map(|layer| {
-        let local_x = (logical_x - layer.bounds.x as f64).floor();
-        let local_y = (logical_y - layer.bounds.y as f64).floor();
-        if local_x < 0.0
-            || local_y < 0.0
-            || local_x >= layer.bounds.width as f64
-            || local_y >= layer.bounds.height as f64
-        {
-            return None;
-        }
-        let index = local_y as usize * layer.bounds.width as usize + local_x as usize;
-        (layer.alpha[index] >= HIT_ALPHA_THRESHOLD).then_some(layer.hover_id)
-    })
+    layers
+        .iter()
+        .rev()
+        .filter(|layer| layer.hoverable)
+        .find_map(|layer| {
+            let local_x = (logical_x - layer.bounds.x as f64).floor();
+            let local_y = (logical_y - layer.bounds.y as f64).floor();
+            if local_x < 0.0
+                || local_y < 0.0
+                || local_x >= layer.bounds.width as f64
+                || local_y >= layer.bounds.height as f64
+            {
+                return None;
+            }
+            let index = local_y as usize * layer.bounds.width as usize + local_x as usize;
+            (layer.alpha[index] >= HIT_ALPHA_THRESHOLD).then_some(layer.hover_id)
+        })
 }
 
 pub(crate) unsafe fn draw_layers(cr: *mut c_void, hovered_layer: Option<usize>) {
@@ -267,17 +312,22 @@ pub(crate) unsafe fn draw_layers(cr: *mut c_void, hovered_layer: Option<usize>) 
         );
         cairo_paint(cr);
     }
-    if let Some(layer) =
-        hovered_layer.and_then(|id| assets.layers.iter().find(|layer| layer.hover_id == id))
-    {
-        cairo_set_operator(cr, CAIRO_OPERATOR_SCREEN);
-        cairo_set_source_surface(
-            cr,
-            layer.glow_surface as *mut c_void,
-            layer.glow_bounds.x as f64,
-            layer.glow_bounds.y as f64,
-        );
-        cairo_paint(cr);
+    if let Some(layer) = hovered_layer.and_then(|id| {
+        assets
+            .layers
+            .iter()
+            .find(|layer| layer.hoverable && layer.hover_id == id)
+    }) {
+        if let Some(glow_surface) = layer.glow_surface {
+            cairo_set_operator(cr, CAIRO_OPERATOR_SCREEN);
+            cairo_set_source_surface(
+                cr,
+                glow_surface as *mut c_void,
+                layer.glow_bounds.x as f64,
+                layer.glow_bounds.y as f64,
+            );
+            cairo_paint(cr);
+        }
         if let Some(label) = dock_label(layer.hover_id) {
             let center_x = layer.bounds.x as f64 + layer.bounds.width as f64 * 0.5;
             let label_y = layer.bounds.y as f64 - 17.0;
@@ -326,7 +376,9 @@ fn dock_label(hover_id: usize) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{dock_label, hover_target_in_layers, layer_input_rectangles, Bounds, Layer};
+    use super::{
+        dock_label, hover_target_in_layers, layer_input_rectangles, load_assets, Bounds, Layer,
+    };
 
     fn test_layer(hover_id: usize, z_index: i32, bounds: Bounds, alpha: Vec<u8>) -> Layer {
         Layer {
@@ -334,7 +386,8 @@ mod tests {
             z_index,
             bounds,
             surface: 0,
-            glow_surface: 0,
+            hoverable: true,
+            glow_surface: Some(0),
             glow_bounds: bounds,
             alpha,
         }
@@ -435,6 +488,60 @@ mod tests {
             .any(|(x, y, width, height)| {
                 *x <= 12 && *y <= 12 && *x + *width > 12 && *y + *height > 12
             }));
+    }
+
+    #[test]
+    fn static_layers_draw_without_becoming_hover_targets() {
+        let frame = Layer {
+            hover_id: 0,
+            z_index: 0,
+            bounds: Bounds {
+                x: 10,
+                y: 10,
+                width: 5,
+                height: 5,
+            },
+            surface: 0,
+            hoverable: false,
+            glow_surface: None,
+            glow_bounds: Bounds {
+                x: 10,
+                y: 10,
+                width: 5,
+                height: 5,
+            },
+            alpha: Vec::new(),
+        };
+
+        assert!(layer_input_rectangles(&frame).is_empty());
+        assert_eq!(
+            hover_target_in_layers(&[frame], 12.0, 12.0, 2560, 1080),
+            None
+        );
+    }
+
+    #[test]
+    fn music_pattern_assets_load_with_individual_hover_targets() {
+        let assets = load_assets().expect("desktop artwork and music pattern assets");
+        let music_buttons = assets
+            .layers
+            .iter()
+            .filter(|layer| (54..=79).contains(&layer.hover_id))
+            .collect::<Vec<_>>();
+        assert_eq!(music_buttons.len(), 26);
+        assert!(music_buttons.iter().all(|layer| layer.hoverable));
+        assert_eq!(
+            assets
+                .layers
+                .iter()
+                .filter(|layer| {
+                    !layer.hoverable
+                        && matches!(layer.bounds.x, 1339 | 1754)
+                        && matches!(layer.bounds.y, 395 | 727)
+                })
+                .count(),
+            2
+        );
     }
 
     #[test]

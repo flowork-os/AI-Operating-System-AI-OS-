@@ -22,20 +22,20 @@ const DEFAULT_LAYOUT: WidgetLayout = WidgetLayout {
     looping: false,
     corners: [
         Point {
-            x: 1737.0,
-            y: 744.0,
+            x: 1747.3203125,
+            y: 723.46875,
         },
         Point {
-            x: 2249.0,
-            y: 744.0,
+            x: 2242.56640625,
+            y: 734.3359375,
         },
         Point {
-            x: 2249.0,
-            y: 1004.0,
+            x: 2243.4921875,
+            y: 877.39453125,
         },
         Point {
-            x: 1737.0,
-            y: 1004.0,
+            x: 1743.49609375,
+            y: 857.671875,
         },
     ],
 };
@@ -219,13 +219,19 @@ enum Control {
     Previous,
     TogglePlayback,
     Next,
+    Stop,
     Progress,
     Volume,
     Loop,
 }
 
 fn transport_control_if_loaded(control: Control, loaded_track: bool) -> Option<Control> {
-    loaded_track.then_some(control)
+    matches!(
+        control,
+        Control::Previous | Control::TogglePlayback | Control::Next | Control::Stop
+    )
+    .then_some(control)
+    .filter(|_| loaded_track)
 }
 
 #[derive(Clone, Copy)]
@@ -242,9 +248,156 @@ impl Rect {
     }
 }
 
+const MUSIC_CONTROL_BUTTONS: [(Control, Rect); 6] = [
+    (
+        Control::ChooseFolder,
+        Rect {
+            x: 1836.0,
+            y: 786.0,
+            width: 30.0,
+            height: 25.0,
+        },
+    ),
+    (
+        Control::Previous,
+        Rect {
+            x: 1791.0,
+            y: 784.0,
+            width: 29.0,
+            height: 26.0,
+        },
+    ),
+    (
+        Control::TogglePlayback,
+        Rect {
+            x: 1879.0,
+            y: 781.0,
+            width: 39.0,
+            height: 40.0,
+        },
+    ),
+    (
+        Control::Next,
+        Rect {
+            x: 1931.0,
+            y: 790.0,
+            width: 30.0,
+            height: 26.0,
+        },
+    ),
+    (
+        Control::Loop,
+        Rect {
+            x: 1977.0,
+            y: 793.0,
+            width: 31.0,
+            height: 26.0,
+        },
+    ),
+    (
+        Control::Stop,
+        Rect {
+            x: 2024.0,
+            y: 795.0,
+            width: 30.0,
+            height: 26.0,
+        },
+    ),
+];
+
+const MUSIC_PROGRESS_BOUNDS: Rect = Rect {
+    x: 1791.0,
+    y: 760.0,
+    width: 396.0,
+    height: 13.0,
+};
+const MUSIC_VOLUME_BOUNDS: Rect = Rect {
+    x: 2112.0,
+    y: 811.0,
+    width: 75.0,
+    height: 12.0,
+};
+const MUSIC_TITLE_BOUNDS: Rect = Rect {
+    x: 1790.0,
+    y: 733.0,
+    width: 410.0,
+    height: 21.0,
+};
+
+fn local_reference_rect(layout: WidgetLayout, reference: Rect) -> Option<Rect> {
+    let points = [
+        Point {
+            x: reference.x,
+            y: reference.y,
+        },
+        Point {
+            x: reference.x + reference.width,
+            y: reference.y,
+        },
+        Point {
+            x: reference.x + reference.width,
+            y: reference.y + reference.height,
+        },
+        Point {
+            x: reference.x,
+            y: reference.y + reference.height,
+        },
+    ]
+    .map(|point| layout.local_point(point));
+    let points = [points[0]?, points[1]?, points[2]?, points[3]?];
+    let min_x = points
+        .iter()
+        .map(|point| point.0)
+        .fold(f64::INFINITY, f64::min);
+    let max_x = points
+        .iter()
+        .map(|point| point.0)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let min_y = points
+        .iter()
+        .map(|point| point.1)
+        .fold(f64::INFINITY, f64::min);
+    let max_y = points
+        .iter()
+        .map(|point| point.1)
+        .fold(f64::NEG_INFINITY, f64::max);
+    Some(Rect {
+        x: min_x,
+        y: min_y,
+        width: max_x - min_x,
+        height: max_y - min_y,
+    })
+}
+
+fn control_rect(layout: WidgetLayout, control: Control) -> Option<Rect> {
+    MUSIC_CONTROL_BUTTONS
+        .iter()
+        .find_map(|(candidate, bounds)| (*candidate == control).then_some(*bounds))
+        .and_then(|bounds| local_reference_rect(layout, bounds))
+}
+
+fn progress_rect(layout: WidgetLayout) -> Option<Rect> {
+    local_reference_rect(layout, MUSIC_PROGRESS_BOUNDS)
+}
+
+fn volume_rect(layout: WidgetLayout) -> Option<Rect> {
+    local_reference_rect(layout, MUSIC_VOLUME_BOUNDS)
+}
+
+fn title_rect(layout: WidgetLayout) -> Option<Rect> {
+    local_reference_rect(layout, MUSIC_TITLE_BOUNDS)
+}
+
+fn volume_at(slider: Rect, x: f64) -> f64 {
+    ((x - slider.x) / slider.width * 100.0)
+        .clamp(0.0, 100.0)
+        .round()
+}
+
 pub(crate) struct MusicWidget {
     layout: WidgetLayout,
     config_path: Option<PathBuf>,
+    music_folder: Option<PathBuf>,
     hovered: Option<Control>,
     volume_dragging: bool,
     picker: Option<Receiver<Result<Option<PathBuf>, String>>>,
@@ -266,6 +419,7 @@ impl Default for MusicWidget {
         Self {
             layout: DEFAULT_LAYOUT,
             config_path: None,
+            music_folder: None,
             hovered: None,
             volume_dragging: false,
             picker: None,
@@ -287,6 +441,7 @@ impl Default for MusicWidget {
 impl MusicWidget {
     pub(crate) fn new() -> Result<Self, String> {
         let config_path = config_path()?;
+        let music_folder = load_saved_music_folder(&config_path)?;
         let layout = match fs::read(&config_path) {
             Ok(contents) => WidgetLayout::from_saved_json(&contents)
                 .map_err(|error| format!("could not parse {}: {error}", config_path.display()))?
@@ -297,6 +452,7 @@ impl MusicWidget {
         let mut widget = Self {
             layout,
             config_path: Some(config_path),
+            music_folder,
             ..Self::default()
         };
         widget.attach_existing_player()?;
@@ -341,12 +497,25 @@ impl MusicWidget {
 
         match self.control_at(local_x, local_y) {
             Some(Control::ChooseFolder) => self.start_folder_picker()?,
+            Some(Control::TogglePlayback) if !self.loaded_track => {
+                if let Some(folder) = self.music_folder.clone() {
+                    self.load_folder(folder)?;
+                }
+            }
             Some(Control::Loop) => self.toggle_looping()?,
             Some(Control::Volume) => {
-                self.set_volume(volume_at(self.layout.width, local_x))?;
+                let Some(slider) = volume_rect(self.layout) else {
+                    return Ok((false, false));
+                };
+                self.set_volume(volume_at(slider, local_x))?;
                 self.volume_dragging = true;
             }
-            Some(control @ (Control::TogglePlayback | Control::Previous | Control::Next)) => {
+            Some(
+                control @ (Control::TogglePlayback
+                | Control::Previous
+                | Control::Next
+                | Control::Stop),
+            ) => {
                 if let Some(control) = transport_control_if_loaded(control, self.loaded_track) {
                     match control {
                         Control::TogglePlayback => {
@@ -355,15 +524,17 @@ impl MusicWidget {
                         }
                         Control::Previous => self.previous_track()?,
                         Control::Next => self.next_track()?,
+                        Control::Stop => self.stop_track()?,
                         _ => {}
                     }
                 }
             }
             Some(Control::Progress) if self.loaded_track && self.duration > 0.0 => {
-                let progress = progress_rect(self.layout.width, self.layout.height);
-                let percent = ((local_x - progress.x) / progress.width).clamp(0.0, 1.0) * 100.0;
-                self.send_player_command(json!(["seek", percent, "absolute-percent"]))?;
-                self.position = self.duration * percent / 100.0;
+                if let Some(progress) = progress_rect(self.layout) {
+                    let percent = ((local_x - progress.x) / progress.width).clamp(0.0, 1.0) * 100.0;
+                    self.send_player_command(json!(["seek", percent, "absolute-percent"]))?;
+                    self.position = self.duration * percent / 100.0;
+                }
             }
             Some(Control::Progress) => {}
             None => return Ok((false, false)),
@@ -416,6 +587,14 @@ impl MusicWidget {
         }
     }
 
+    fn stop_track(&mut self) -> Result<(), String> {
+        self.send_player_command(json!(["set_property", "pause", true]))?;
+        self.playing = false;
+        self.send_player_command(json!(["seek", 0, "absolute"]))?;
+        self.position = 0.0;
+        Ok(())
+    }
+
     pub(crate) fn pointer_motion(
         &mut self,
         x: f64,
@@ -428,11 +607,13 @@ impl MusicWidget {
             let pointer = self.logical_point(x, y, screen_w, screen_h);
             if let Some((local_x, _)) = self.layout.local_point(pointer) {
                 if local_x.is_finite() {
-                    match self.set_volume(volume_at(self.layout.width, local_x)) {
-                        Ok(changed) => volume_changed = changed,
-                        Err(error) => {
-                            self.volume_dragging = false;
-                            return Err(error);
+                    if let Some(slider) = volume_rect(self.layout) {
+                        match self.set_volume(volume_at(slider, local_x)) {
+                            Ok(changed) => volume_changed = changed,
+                            Err(error) => {
+                                self.volume_dragging = false;
+                                return Err(error);
+                            }
                         }
                     }
                 }
@@ -634,28 +815,22 @@ impl MusicWidget {
     }
 
     fn control_at(&self, x: f64, y: f64) -> Option<Control> {
-        if folder_rect(self.layout.width).contains(x, y) {
-            Some(Control::ChooseFolder)
-        } else if loop_rect(self.layout.width).contains(x, y) {
-            Some(Control::Loop)
-        } else if volume_rect(self.layout.width)
-            .expand(8.0, 10.0)
-            .contains(x, y)
+        if volume_rect(self.layout)
+            .map(|rect| rect.expand(8.0, 10.0).contains(x, y))
+            .unwrap_or(false)
         {
             Some(Control::Volume)
-        } else if previous_rect(self.layout.width, self.layout.height).contains(x, y) {
-            Some(Control::Previous)
-        } else if play_rect(self.layout.width, self.layout.height).contains(x, y) {
-            Some(Control::TogglePlayback)
-        } else if next_rect(self.layout.width, self.layout.height).contains(x, y) {
-            Some(Control::Next)
-        } else if progress_rect(self.layout.width, self.layout.height)
-            .expand(8.0, 11.0)
-            .contains(x, y)
+        } else if progress_rect(self.layout)
+            .map(|rect| rect.expand(8.0, 11.0).contains(x, y))
+            .unwrap_or(false)
         {
             Some(Control::Progress)
         } else {
-            None
+            MUSIC_CONTROL_BUTTONS.iter().find_map(|(control, bounds)| {
+                local_reference_rect(self.layout, *bounds)
+                    .filter(|rect| rect.contains(x, y))
+                    .map(|_| *control)
+            })
         }
     }
 
@@ -709,6 +884,13 @@ impl MusicWidget {
                     .ok_or_else(|| "mpv requires UTF-8 music file paths".to_owned())
             })
             .collect::<Result<Vec<_>, _>>()?;
+
+        let config_path = self
+            .config_path
+            .as_ref()
+            .ok_or_else(|| "music widget settings path is unavailable".to_owned())?;
+        save_music_folder(config_path, &folder)?;
+        self.music_folder = Some(folder);
 
         self.ensure_player()?;
         self.send_player_command(json!(["set_property", "volume", self.layout.volume]))?;
@@ -898,6 +1080,57 @@ fn config_path() -> Result<PathBuf, String> {
         .join("music-player.json"))
 }
 
+fn music_folder_settings_path(config_path: &Path) -> PathBuf {
+    config_path.with_file_name("music-folder.json")
+}
+
+fn load_saved_music_folder(config_path: &Path) -> Result<Option<PathBuf>, String> {
+    let path = music_folder_settings_path(config_path);
+    let contents = match fs::read(&path) {
+        Ok(contents) => contents,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(format!(
+                "could not read saved music folder {}: {error}",
+                path.display()
+            ))
+        }
+    };
+    let folder: String = serde_json::from_slice(&contents).map_err(|error| {
+        format!(
+            "could not parse saved music folder {}: {error}",
+            path.display()
+        )
+    })?;
+    let folder = PathBuf::from(folder);
+    if !folder.is_absolute() {
+        return Err(format!(
+            "saved music folder path is not absolute: {}",
+            folder.display()
+        ));
+    }
+    Ok(Some(folder))
+}
+
+fn save_music_folder(config_path: &Path, folder: &Path) -> Result<(), String> {
+    let path = music_folder_settings_path(config_path);
+    let parent = path
+        .parent()
+        .ok_or_else(|| format!("invalid music folder settings path: {}", path.display()))?;
+    fs::create_dir_all(parent)
+        .map_err(|error| format!("could not create {}: {error}", parent.display()))?;
+    let folder = folder
+        .to_str()
+        .ok_or_else(|| "mpv requires UTF-8 music folder paths".to_owned())?;
+    let serialized = serde_json::to_vec_pretty(folder)
+        .map_err(|error| format!("could not serialize saved music folder: {error}"))?;
+    let temporary_path = path.with_extension("json.tmp");
+    fs::write(&temporary_path, serialized)
+        .map_err(|error| format!("could not write {}: {error}", temporary_path.display()))?;
+    fs::rename(&temporary_path, &path)
+        .map_err(|error| format!("could not save {}: {error}", path.display()))
+}
+
 fn runtime_socket_path() -> Result<PathBuf, String> {
     let runtime_dir = env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
@@ -1033,265 +1266,88 @@ fn get_property(socket_path: &Path, name: &str) -> Result<Option<Value>, String>
     }
 }
 
-fn folder_rect(width: f64) -> Rect {
-    Rect {
-        x: width - 140.0,
-        y: 12.0,
-        width: 126.0,
-        height: 31.0,
-    }
-}
-
-fn volume_rect(width: f64) -> Rect {
-    Rect {
-        x: 68.0,
-        y: 58.0,
-        width: (width - 196.0).max(1.0),
-        height: 6.0,
-    }
-}
-
-fn loop_rect(width: f64) -> Rect {
-    Rect {
-        x: width - 76.0,
-        y: 52.0,
-        width: 64.0,
-        height: 24.0,
-    }
-}
-
-fn volume_at(width: f64, x: f64) -> f64 {
-    let slider = volume_rect(width);
-    ((x - slider.x) / slider.width * 100.0)
-        .clamp(0.0, 100.0)
-        .round()
-}
-
-fn previous_rect(width: f64, height: f64) -> Rect {
-    Rect {
-        x: width * 0.5 - 82.0,
-        y: height - 79.0,
-        width: 42.0,
-        height: 42.0,
-    }
-}
-
-fn play_rect(width: f64, height: f64) -> Rect {
-    Rect {
-        x: width * 0.5 - 27.0,
-        y: height - 84.0,
-        width: 54.0,
-        height: 54.0,
-    }
-}
-
-fn next_rect(width: f64, height: f64) -> Rect {
-    Rect {
-        x: width * 0.5 + 40.0,
-        y: height - 79.0,
-        width: 42.0,
-        height: 42.0,
-    }
-}
-
-fn progress_rect(width: f64, height: f64) -> Rect {
-    Rect {
-        x: 22.0,
-        y: height * 0.62,
-        width: (width - 44.0).max(1.0),
-        height: 5.0,
-    }
-}
-
 unsafe fn draw_player_contents(widget: &MusicWidget, cr: *mut std::ffi::c_void) {
-    let width = widget.layout.width;
-    let height = widget.layout.height;
     let cyan = (0.42, 0.89, 1.0, 0.95);
     let white = (0.9, 0.96, 1.0, 0.94);
     let muted = (0.63, 0.74, 0.8, 0.82);
-
-    draw_text(cr, "FLOWORK  /  MUSIC", 20.0, 31.0, 12.0, cyan, true);
-    draw_rect_button(
-        cr,
-        folder_rect(width),
-        "CHOOSE FOLDER",
-        widget.hovered == Some(Control::ChooseFolder),
-    );
-    draw_text(cr, "VOL", 20.0, 69.0, 9.0, muted, true);
-    draw_volume_slider(cr, volume_rect(width), widget.layout.volume, widget.hovered);
-    draw_text(
-        cr,
-        &format!("{:.0}%", widget.layout.volume),
-        volume_rect(width).x + volume_rect(width).width + 8.0,
-        69.0,
-        9.0,
-        muted,
-        true,
-    );
-    draw_rect_button(
-        cr,
-        loop_rect(width),
-        if widget.layout.looping {
-            "LOOP ON"
+    if let Some(header) = title_rect(widget.layout) {
+        let title = if widget.loaded_track {
+            format!("{}  /  {}", widget.title, widget.artist)
+        } else if widget.picker.is_some() {
+            "OPENING MUSIC FOLDER".to_owned()
+        } else if let Some(folder) = widget.music_folder.as_ref() {
+            let folder_name = folder.file_name().unwrap_or(folder.as_os_str());
+            format!("MUSIC FOLDER  /  {}", folder_name.to_string_lossy())
         } else {
-            "LOOP OFF"
-        },
-        widget.hovered == Some(Control::Loop),
-    );
-
-    let center_x = 78.0;
-    let center_y = height * 0.4;
-    cairo_new_path(cr);
-    cairo_arc(cr, center_x, center_y, 49.0, 0.0, std::f64::consts::TAU);
-    cairo_set_source_rgba(cr, 0.035, 0.14, 0.19, 0.95);
-    cairo_fill_preserve(cr);
-    cairo_set_line_width(cr, 1.5);
-    cairo_set_source_rgba(cr, 0.28, 0.82, 0.96, 0.9);
-    cairo_stroke(cr);
-    for radius in [38.0, 28.0] {
-        cairo_new_path(cr);
-        cairo_arc(cr, center_x, center_y, radius, 0.0, std::f64::consts::TAU);
-        cairo_set_line_width(cr, 1.0);
-        cairo_set_source_rgba(cr, 0.42, 0.78, 0.86, 0.28);
-        cairo_stroke(cr);
-    }
-    cairo_new_path(cr);
-    cairo_arc(cr, center_x, center_y, 16.0, 0.0, std::f64::consts::TAU);
-    cairo_set_source_rgba(cr, 0.18, 0.68, 0.84, 0.92);
-    cairo_fill(cr);
-    for index in 0..19 {
-        let envelope = (1.0 - (index as f64 - 9.0).abs() / 11.0).max(0.12);
-        let activity = if widget.playing {
-            0.5 + 0.5 * (widget.visualizer_phase + index as f64 * 0.79).sin()
-        } else {
-            0.08
+            "CHOOSE A MUSIC FOLDER".to_owned()
         };
-        let bar_height = (5.0 + activity * 23.0) * envelope;
-        let x = center_x - 44.0 + index as f64 * 4.8;
-        let y = center_y + 37.0 - bar_height;
-        cairo_rectangle(cr, x, y, 3.2, bar_height);
-        cairo_set_source_rgba(
+        let title_width = header.width * 0.72;
+        let fitted = fit_text(cr, &title, title_width, 15.0, true);
+        draw_text(
             cr,
-            0.35,
-            0.87,
-            0.98,
-            if widget.playing { 0.95 } else { 0.52 },
+            &fitted,
+            header.x,
+            header.y + header.height * 0.72,
+            15.0,
+            white,
+            true,
         );
+        let status = if widget.loaded_track {
+            format!(
+                "{}  {}  {}",
+                if widget.playing { "PLAY" } else { "PAUSE" },
+                format_time(widget.position),
+                format_remaining_time(widget.position, widget.duration)
+            )
+        } else if widget.layout.looping {
+            "LOOP ON".to_owned()
+        } else if widget.music_folder.is_some() {
+            "FOLDER READY".to_owned()
+        } else {
+            "READY".to_owned()
+        };
+        draw_centered_text(
+            cr,
+            &status,
+            header.x + header.width * 0.84,
+            header.y + header.height * 0.72,
+            10.0,
+            if widget.playing { cyan } else { muted },
+            true,
+        );
+    }
+
+    if let Some(progress) = progress_rect(widget.layout) {
+        let track_height = 2.5;
+        let track_y = progress.y + progress.height * 0.5 - track_height * 0.5;
+        cairo_rectangle(cr, progress.x, track_y, progress.width, track_height);
+        cairo_set_source_rgba(cr, 0.78, 0.9, 0.96, 0.28);
+        cairo_fill(cr);
+        let ratio = if widget.duration > 0.0 {
+            (widget.position / widget.duration).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        cairo_rectangle(
+            cr,
+            progress.x,
+            track_y,
+            progress.width * ratio,
+            track_height,
+        );
+        cairo_set_source_rgba(cr, 0.34, 0.84, 0.98, 0.95);
         cairo_fill(cr);
     }
 
-    let info_x = 145.0;
-    let title = if widget.loaded_track {
-        &widget.title
-    } else {
-        "No track selected"
-    };
-    let artist = if widget.loaded_track {
-        &widget.artist
-    } else {
-        "Choose a local audio file"
-    };
-    let fitted_title = fit_text(cr, title, width - info_x - 20.0, 20.0, true);
-    let fitted_artist = fit_text(cr, artist, width - info_x - 20.0, 12.0, false);
-    draw_text(cr, &fitted_title, info_x, center_y - 4.0, 20.0, white, true);
-    draw_text(
-        cr,
-        &fitted_artist,
-        info_x,
-        center_y + 20.0,
-        12.0,
-        muted,
-        false,
-    );
-    let status = if widget.loaded_track {
-        if widget.playing {
-            "PLAYING"
-        } else {
-            "PAUSED"
+    if let Some(volume) = volume_rect(widget.layout) {
+        draw_volume_slider(cr, volume, widget.layout.volume, widget.hovered);
+    }
+
+    for (control, _) in MUSIC_CONTROL_BUTTONS {
+        if let Some(rect) = control_rect(widget.layout, control) {
+            draw_control_icon(cr, rect, control, widget.hovered, widget.playing);
         }
-    } else if widget.picker.is_some() {
-        "OPENING MUSIC FOLDER"
-    } else {
-        "READY"
-    };
-    draw_text(cr, status, info_x, center_y + 44.0, 10.0, cyan, true);
-
-    let progress = progress_rect(width, height);
-    cairo_rectangle(cr, progress.x, progress.y, progress.width, progress.height);
-    cairo_set_source_rgba(cr, 0.78, 0.9, 0.96, 0.18);
-    cairo_fill(cr);
-    let ratio = if widget.duration > 0.0 {
-        (widget.position / widget.duration).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    cairo_rectangle(
-        cr,
-        progress.x,
-        progress.y,
-        (progress.width * ratio).max(if ratio > 0.0 { 2.0 } else { 0.0 }),
-        progress.height,
-    );
-    cairo_set_source_rgba(cr, 0.34, 0.84, 0.98, 0.95);
-    cairo_fill(cr);
-
-    let time_y = progress.y + 22.0;
-    draw_text(
-        cr,
-        &format_time(widget.position),
-        progress.x,
-        time_y,
-        10.0,
-        muted,
-        false,
-    );
-    let remaining = format_remaining_time(widget.position, widget.duration);
-    let time_width = text_width(cr, &remaining, 10.0, false);
-    draw_text(
-        cr,
-        &remaining,
-        progress.x + progress.width - time_width,
-        time_y,
-        10.0,
-        muted,
-        false,
-    );
-
-    draw_transport_button(
-        cr,
-        previous_rect(width, height),
-        Control::Previous,
-        widget.hovered,
-        widget.playing,
-    );
-    draw_transport_button(
-        cr,
-        play_rect(width, height),
-        Control::TogglePlayback,
-        widget.hovered,
-        widget.playing,
-    );
-    draw_transport_button(
-        cr,
-        next_rect(width, height),
-        Control::Next,
-        widget.hovered,
-        widget.playing,
-    );
-    let queue_text = if widget.queued_tracks > 1 {
-        format!("{} TRACKS IN FOLDER", widget.queued_tracks)
-    } else {
-        "MPV AUDIO ENGINE".to_owned()
-    };
-    draw_centered_text(
-        cr,
-        &queue_text,
-        width * 0.5,
-        height - 13.0,
-        9.0,
-        muted,
-        true,
-    );
+    }
 }
 
 unsafe fn draw_volume_slider(
@@ -1326,92 +1382,83 @@ unsafe fn draw_volume_slider(
     cairo_fill(cr);
 }
 
-unsafe fn draw_rect_button(cr: *mut std::ffi::c_void, rect: Rect, label: &str, hovered: bool) {
-    cairo_rectangle(cr, rect.x, rect.y, rect.width, rect.height);
-    cairo_set_source_rgba(
-        cr,
-        0.06,
-        if hovered { 0.43 } else { 0.25 },
-        if hovered { 0.56 } else { 0.34 },
-        0.82,
-    );
-    cairo_fill_preserve(cr);
-    cairo_set_line_width(cr, 1.0);
-    cairo_set_source_rgba(cr, 0.34, 0.85, 0.97, if hovered { 0.98 } else { 0.58 });
-    cairo_stroke(cr);
-    draw_centered_text(
-        cr,
-        label,
-        rect.x + rect.width * 0.5,
-        rect.y + rect.height * 0.5 + 4.0,
-        9.0,
-        (0.88, 0.96, 1.0, 0.96),
-        true,
-    );
-}
-
-unsafe fn draw_transport_button(
+unsafe fn draw_control_icon(
     cr: *mut std::ffi::c_void,
     rect: Rect,
     control: Control,
     hovered: Option<Control>,
     playing: bool,
 ) {
-    let radius = if control == Control::TogglePlayback {
-        23.0
-    } else {
-        17.0
-    };
     let center_x = rect.x + rect.width * 0.5;
     let center_y = rect.y + rect.height * 0.5;
     let active = hovered == Some(control);
-    cairo_new_path(cr);
-    cairo_arc(cr, center_x, center_y, radius, 0.0, std::f64::consts::TAU);
+    let scale = (rect.width.min(rect.height) / 30.0).clamp(0.65, 1.2);
+    cairo_save(cr);
+    cairo_translate(cr, center_x, center_y);
+    cairo_scale(cr, scale, scale);
+    cairo_set_line_width(cr, if active { 2.0 } else { 1.6 });
     cairo_set_source_rgba(
         cr,
-        0.04,
-        if active { 0.42 } else { 0.25 },
-        if active { 0.57 } else { 0.38 },
-        if control == Control::TogglePlayback {
-            0.95
-        } else {
-            0.72
-        },
+        if active { 0.96 } else { 0.78 },
+        if active { 1.0 } else { 0.92 },
+        1.0,
+        0.98,
     );
-    cairo_fill_preserve(cr);
-    cairo_set_line_width(cr, 1.2);
-    cairo_set_source_rgba(cr, 0.36, 0.86, 0.98, if active { 1.0 } else { 0.68 });
-    cairo_stroke(cr);
-
     match control {
-        Control::TogglePlayback if playing => {
-            cairo_rectangle(cr, center_x - 6.0, center_y - 8.0, 4.0, 16.0);
-            cairo_rectangle(cr, center_x + 2.0, center_y - 8.0, 4.0, 16.0);
-        }
-        Control::TogglePlayback => {
-            cairo_move_to(cr, center_x - 5.0, center_y - 9.0);
-            cairo_line_to(cr, center_x + 9.0, center_y);
-            cairo_line_to(cr, center_x - 5.0, center_y + 9.0);
+        Control::ChooseFolder => {
+            cairo_move_to(cr, -8.0, -5.0);
+            cairo_line_to(cr, -2.0, -5.0);
+            cairo_line_to(cr, 0.0, -2.0);
+            cairo_line_to(cr, 8.0, -2.0);
+            cairo_line_to(cr, 8.0, 6.0);
+            cairo_line_to(cr, -8.0, 6.0);
             cairo_close_path(cr);
+            cairo_stroke(cr);
         }
         Control::Previous => {
-            cairo_rectangle(cr, center_x - 9.0, center_y - 8.0, 2.0, 16.0);
-            cairo_move_to(cr, center_x + 7.0, center_y - 8.0);
-            cairo_line_to(cr, center_x - 4.0, center_y);
-            cairo_line_to(cr, center_x + 7.0, center_y + 8.0);
+            cairo_rectangle(cr, -8.0, -7.0, 2.0, 14.0);
+            cairo_move_to(cr, 6.0, -7.0);
+            cairo_line_to(cr, -4.0, 0.0);
+            cairo_line_to(cr, 6.0, 7.0);
             cairo_close_path(cr);
+            cairo_fill(cr);
+        }
+        Control::TogglePlayback if playing => {
+            cairo_rectangle(cr, -5.0, -7.0, 3.0, 14.0);
+            cairo_rectangle(cr, 2.0, -7.0, 3.0, 14.0);
+            cairo_fill(cr);
+        }
+        Control::TogglePlayback => {
+            cairo_move_to(cr, -5.0, -8.0);
+            cairo_line_to(cr, 7.0, 0.0);
+            cairo_line_to(cr, -5.0, 8.0);
+            cairo_close_path(cr);
+            cairo_fill(cr);
         }
         Control::Next => {
-            cairo_rectangle(cr, center_x + 7.0, center_y - 8.0, 2.0, 16.0);
-            cairo_move_to(cr, center_x - 7.0, center_y - 8.0);
-            cairo_line_to(cr, center_x + 4.0, center_y);
-            cairo_line_to(cr, center_x - 7.0, center_y + 8.0);
+            cairo_rectangle(cr, 6.0, -7.0, 2.0, 14.0);
+            cairo_move_to(cr, -6.0, -7.0);
+            cairo_line_to(cr, 4.0, 0.0);
+            cairo_line_to(cr, -6.0, 7.0);
             cairo_close_path(cr);
+            cairo_fill(cr);
         }
-        _ => {}
+        Control::Loop => {
+            cairo_arc(cr, 0.0, 0.0, 6.0, 0.35, 5.15);
+            cairo_stroke(cr);
+            cairo_move_to(cr, 3.0, -7.0);
+            cairo_line_to(cr, 8.0, -7.0);
+            cairo_line_to(cr, 7.0, -2.0);
+            cairo_close_path(cr);
+            cairo_fill(cr);
+        }
+        Control::Stop => {
+            cairo_rectangle(cr, -5.5, -5.5, 11.0, 11.0);
+            cairo_fill(cr);
+        }
+        Control::Progress | Control::Volume => {}
     }
-    cairo_set_source_rgba(cr, 0.82, 0.96, 1.0, 0.98);
-    cairo_fill(cr);
+    cairo_restore(cr);
 }
 
 fn text_width(cr: *mut std::ffi::c_void, value: &str, size: f64, bold: bool) -> f64 {
@@ -1483,9 +1530,10 @@ fn format_remaining_time(position: f64, duration: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        audio_files_in_folder, format_remaining_time, format_time, loop_rect, next_rect, play_rect,
-        point_in_polygon, previous_rect, transport_control_if_loaded, volume_rect, Control,
-        MusicWidget, Point, WidgetLayout, DEFAULT_LAYOUT,
+        audio_files_in_folder, control_rect, format_remaining_time, format_time,
+        load_saved_music_folder, music_folder_settings_path, point_in_polygon, save_music_folder,
+        transport_control_if_loaded, volume_rect, Control, MusicWidget, Point, WidgetLayout,
+        DEFAULT_LAYOUT, MUSIC_CONTROL_BUTTONS,
     };
     use serde_json::{json, Value};
     use std::fs;
@@ -1557,7 +1605,8 @@ mod tests {
         (worker, commands)
     }
 
-    fn click_control(widget: &mut MusicWidget, rect: super::Rect) {
+    fn click_control(widget: &mut MusicWidget, control: Control) {
+        let rect = control_rect(widget.layout, control).expect("design control bounds");
         let point = widget
             .layout
             .point_from_local(rect.x + rect.width * 0.5, rect.y + rect.height * 0.5);
@@ -1571,7 +1620,7 @@ mod tests {
 
     #[test]
     fn default_player_layout_fits_under_crypto_and_folder_widgets() {
-        assert_eq!(DEFAULT_LAYOUT.input_rectangle(), (1737, 744, 512, 260));
+        assert_eq!(DEFAULT_LAYOUT.input_rectangle(), (1743, 723, 501, 155));
         assert!(DEFAULT_LAYOUT.validate().is_ok());
     }
 
@@ -1672,13 +1721,11 @@ mod tests {
         assert_eq!(widget.queued_tracks, 3);
         assert!(widget.animation_tick());
 
-        let width = widget.layout.width;
-        let height = widget.layout.height;
-        click_control(&mut widget, play_rect(width, height));
+        click_control(&mut widget, Control::TogglePlayback);
         assert!(!widget.playing);
         assert!(!widget.animation_tick());
-        click_control(&mut widget, next_rect(width, height));
-        click_control(&mut widget, previous_rect(width, height));
+        click_control(&mut widget, Control::Next);
+        click_control(&mut widget, Control::Previous);
         assert!(widget.picker.is_none());
 
         worker.join().expect("mock mpv worker");
@@ -1688,6 +1735,50 @@ mod tests {
                 json!(["cycle", "pause"]),
                 json!(["playlist-next", "weak"]),
                 json!(["seek", 0, "absolute"]),
+            ]
+        );
+        fs::remove_file(socket_path).expect("remove mock socket");
+        fs::remove_dir(directory).expect("remove temporary directory");
+    }
+
+    #[test]
+    fn stopping_rewinds_playlist_and_keeps_play_available() {
+        let directory =
+            std::env::temp_dir().join(format!("flowork-music-stop-test-{}", std::process::id()));
+        fs::create_dir_all(&directory).expect("temporary socket directory");
+        let socket_path = directory.join("mpv.sock");
+        let (worker, commands) = mock_mpv(socket_path.clone(), 3);
+        let folder = directory.join("library");
+        let mut widget = MusicWidget {
+            socket_path: Some(socket_path.clone()),
+            loaded_track: true,
+            title: "Current song".to_owned(),
+            artist: "LOCAL AUDIO".to_owned(),
+            playing: true,
+            position: 15.0,
+            duration: 180.0,
+            queued_tracks: 2,
+            music_folder: Some(folder.clone()),
+            ..MusicWidget::default()
+        };
+
+        widget.stop_track().expect("stop current track");
+        assert!(widget.loaded_track);
+        assert!(!widget.playing);
+        assert_eq!(widget.position, 0.0);
+        assert_eq!(widget.title, "Current song");
+        assert_eq!(widget.music_folder.as_ref(), Some(&folder));
+
+        click_control(&mut widget, Control::TogglePlayback);
+        assert!(widget.playing);
+
+        worker.join().expect("mock mpv worker");
+        assert_eq!(
+            *commands.lock().expect("mock command list"),
+            [
+                json!(["set_property", "pause", true]),
+                json!(["seek", 0, "absolute"]),
+                json!(["cycle", "pause"]),
             ]
         );
         fs::remove_file(socket_path).expect("remove mock socket");
@@ -1715,6 +1806,25 @@ mod tests {
     }
 
     #[test]
+    fn music_folder_preference_defaults_empty_and_persists() {
+        let directory = std::env::temp_dir().join(format!(
+            "flowork-music-folder-settings-test-{}",
+            std::process::id()
+        ));
+        let config_path = directory.join("widgets/music-player.json");
+        let folder = directory.join("Music");
+
+        assert_eq!(load_saved_music_folder(&config_path).unwrap(), None);
+        save_music_folder(&config_path, &folder).unwrap();
+        assert_eq!(load_saved_music_folder(&config_path).unwrap(), Some(folder));
+
+        let settings_path = music_folder_settings_path(&config_path);
+        fs::remove_file(settings_path).unwrap();
+        fs::remove_dir(config_path.parent().unwrap()).unwrap();
+        fs::remove_dir(directory).unwrap();
+    }
+
+    #[test]
     fn volume_slider_and_loop_toggle_persist_settings() {
         let directory = std::env::temp_dir().join(format!(
             "flowork-music-settings-test-{}",
@@ -1725,7 +1835,7 @@ mod tests {
         let mut widget = MusicWidget::default();
         widget.config_path = Some(config_path.clone());
 
-        let slider = volume_rect(widget.layout.width);
+        let slider = volume_rect(widget.layout).expect("design volume bounds");
         let start = widget.layout.point_from_local(
             slider.x + slider.width * 0.3,
             slider.y + slider.height * 0.5,
@@ -1743,7 +1853,8 @@ mod tests {
         widget.pointer_release().unwrap();
         assert_eq!(widget.layout.volume, 65.0);
 
-        let loop_button = loop_rect(widget.layout.width);
+        let loop_button =
+            control_rect(widget.layout, Control::Loop).expect("design loop button bounds");
         let point = widget.layout.point_from_local(
             loop_button.x + loop_button.width * 0.5,
             loop_button.y + loop_button.height * 0.5,
@@ -1758,6 +1869,24 @@ mod tests {
         assert!(saved.looping);
         fs::remove_file(config_path).unwrap();
         fs::remove_dir(directory).unwrap();
+    }
+
+    #[test]
+    fn design_control_bounds_hit_their_expected_targets() {
+        let widget = MusicWidget::default();
+        for (control, _) in MUSIC_CONTROL_BUTTONS {
+            let rect = control_rect(widget.layout, control).expect("design control bounds");
+            assert_eq!(
+                widget.control_at(rect.x + rect.width * 0.5, rect.y + rect.height * 0.5),
+                Some(control)
+            );
+        }
+        assert_eq!(widget.control_at(0.0, 0.0), None);
+        assert_eq!(transport_control_if_loaded(Control::Stop, false), None);
+        assert_eq!(
+            transport_control_if_loaded(Control::Stop, true),
+            Some(Control::Stop)
+        );
     }
 
     #[test]
