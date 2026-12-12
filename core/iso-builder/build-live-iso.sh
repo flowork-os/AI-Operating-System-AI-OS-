@@ -699,8 +699,10 @@ PY_DESKTOP_ASSETS
     echo "│ [✓] Skills Trigger Path Consistency (/opt/floworkos/skills) : OK"
 
     # 14. Security & White-Label Sanitization
-    if [ -f "${BUILDER_DIR}/.gitignore" ] && grep -q "skel/Documents" "${BUILDER_DIR}/.gitignore"; then
-        echo "│ [✓] ISO Builder Anti-Leak Shield (.gitignore integration) : OK"
+    if [ -f "${BUILDER_DIR}/.gitignore" ] \
+        && grep -q "skel/Documents" "${BUILDER_DIR}/.gitignore" \
+        && grep -qF "chrome-profile-widget.json" "${BUILDER_DIR}/.gitignore"; then
+        echo "│ [✓] ISO Builder Anti-Leak Shield (.gitignore + profile settings) : OK"
     else
         echo "│ [✗] Missing or invalid ${BUILDER_DIR}/.gitignore!"
         return 1
@@ -793,11 +795,29 @@ configs_to_sync = [
     "xfce4", "plank", "nemo", "alacritty", "flowork", "flowork-apk", "menus",
     "craft-anything", "gridcraft", "photocraft", "tracedraw", "neofetch", "autostart"
 ]
+profile_settings_filename = "chrome-profile-widget.json"
+for t in targets:
+    config_dir = f"{t}/.config"
+    flowork_config_dir = f"{config_dir}/flowork"
+    if os.path.islink(config_dir) or os.path.islink(flowork_config_dir):
+        raise SystemExit(
+            f"Refusing to clean profile settings through a symlink: {flowork_config_dir}"
+        )
+    profile_settings_path = f"{flowork_config_dir}/{profile_settings_filename}"
+    if os.path.lexists(profile_settings_path):
+        os.unlink(profile_settings_path)
+
 for cfg in configs_to_sync:
     src_cfg = f"{src_home}/.config/{cfg}"
     if os.path.exists(src_cfg):
         for t in targets:
-            shutil.copytree(src_cfg, f"{t}/.config/{cfg}", dirs_exist_ok=True)
+            ignore = shutil.ignore_patterns(profile_settings_filename) if cfg == "flowork" else None
+            shutil.copytree(
+                src_cfg,
+                f"{t}/.config/{cfg}",
+                dirs_exist_ok=True,
+                ignore=ignore,
+            )
 
 print("   → Preserving Flowork desktop widget layouts and player preferences...")
 widget_settings = ("music-player.json", "system-stats.json", "top-processes.json")
@@ -1160,6 +1180,9 @@ build_iso() {
     cat << EOF_EXCLUDE > "$EXCLUDE_FILE"
 ${REL_OUTPUT_DIR}/*
 ${REL_OUTPUT_DIR}
+home/*/.config/flowork/chrome-profile-widget.json
+etc/skel/.config/flowork/chrome-profile-widget.json
+root/.config/flowork/chrome-profile-widget.json
 home/*/.cache/*
 home/*/.npm*
 etc/skel/.npm*
