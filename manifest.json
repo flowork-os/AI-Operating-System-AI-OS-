@@ -1,15 +1,15 @@
 {
   "format_version": "1.1",
-  "generated_at": "2026-12-12T07:23:29Z",
+  "generated_at": "2026-12-12T08:15:59Z",
   "version": "1.0.0",
-  "manifest_id": "b4687665a78b346858148d995d08b13102867ec8ba67d534121e2954c5e8ebb2",
+  "manifest_id": "b961835785173aca0898b80076971dd638c5b3d553309e742dab8645b6b9ace2",
   "commit": "",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
   "total_files": 7564,
   "total_symlinks": 305,
-  "total_bytes": 1638125021,
+  "total_bytes": 1638073065,
   "files": {
     "core/.gitignore": {
       "sha256": "b639b3ceac47da8b9a5467d315d59dbf8119ff2e31bf6902d2357b3993680abb",
@@ -6822,8 +6822,8 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/github_trending_widget.rs"
     },
     "core/engine/flowork-desktop-hub/src/wallpaper_widget.rs": {
-      "sha256": "49cc85b9d68a0bed35ee11626c56bc902300921b2aac62a3e5987ed0a168092f",
-      "size": 42003,
+      "sha256": "4e759c6afea09eb61352d3a4557131b88bed0c04acefbfcdc83629ea3c67f681",
+      "size": 68052,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/wallpaper_widget.rs"
     },
@@ -7776,8 +7776,8 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/source/pasin.png"
     },
     "core/engine/flowork-desktop-hub/assets/tengah-desktop/widgets/pasin-wallpaper-panel.png": {
-      "sha256": "37f919b0f826902c09d90400f4c30686f000d148ff9c4437b951f774c6aa5131",
-      "size": 336767,
+      "sha256": "06763977a197958765ddd9a911d5c7420f1351a6a16d577a091ed2a31e1ea25a",
+      "size": 258762,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/assets/tengah-desktop/widgets/pasin-wallpaper-panel.png"
     },

@@ -1,6 +1,7 @@
 use crate::desktop_scene::{draw_centered_text, draw_text, viewport_transform};
 use crate::ffi::*;
 use crate::widget_geometry::{point_in_polygon, polygon_path, Point, QuadLayout};
+use serde::{Deserialize, Serialize};
 use std::env;
 use std::ffi::{c_void, CString};
 use std::fs;
@@ -17,15 +18,22 @@ const MIN_HEIGHT: f64 = 120.0;
 const MAX_HEIGHT: f64 = 320.0;
 const ART_PANEL_WIDTH: f64 = 970.0;
 const ART_PANEL_HEIGHT: f64 = 228.0;
-const PREVIEW_X: f64 = 72.0;
-const PREVIEW_Y: f64 = 42.0;
-const PREVIEW_WIDTH: f64 = 152.0;
-const PREVIEW_HEIGHT: f64 = 65.0;
+const ART_PREVIEW_X: f64 = 65.0;
+const ART_PREVIEW_Y: f64 = 49.0;
+const ART_PREVIEW_WIDTH: f64 = 132.0;
+const ART_PREVIEW_HEIGHT: f64 = 64.0;
+const MIN_PREVIEW_WIDTH: f64 = 72.0;
+const MIN_PREVIEW_HEIGHT: f64 = 36.0;
+const MIN_PREVIEW_EDGE_LENGTH: f64 = 12.0;
+const MIN_PREVIEW_AREA: f64 = 900.0;
 const DEFAULT_CONTRAST: f64 = 0.24;
 const MAX_CONTRAST: f64 = 1.0;
-const CONTRAST_SLIDER_X: f64 = 721.0;
-const CONTRAST_SLIDER_Y: f64 = 124.0;
-const CONTRAST_SLIDER_WIDTH: f64 = 304.0;
+const ART_CONTRAST_SLIDER_X: f64 = 381.0;
+const ART_CONTRAST_SLIDER_Y: f64 = 165.0;
+const ART_CONTRAST_SLIDER_WIDTH: f64 = 270.0;
+const ART_CONTRAST_MOVE_AREA_WIDTH: f64 = 38.0;
+const MIN_CONTRAST_TRACK_LENGTH: f64 = 100.0;
+const CONTRAST_MOVE_AREA_GAP: f64 = 31.0;
 const LEGACY_MAX_CONTRAST: f64 = 0.6;
 
 const DEFAULT_LAYOUT: QuadLayout = QuadLayout {
@@ -50,6 +58,89 @@ enum Control {
     Choose,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+struct ElementOffsets {
+    preview: Point,
+    preview_size: PreviewSize,
+    preview_corners: Option<[Point; 4]>,
+    contrast: Point,
+    contrast_track: Option<ContrastTrack>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+struct PreviewSize {
+    width: f64,
+    height: f64,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+struct ContrastTrack {
+    start: Point,
+    end: Point,
+}
+
+impl Default for ElementOffsets {
+    fn default() -> Self {
+        Self {
+            preview: Point { x: 0.0, y: 0.0 },
+            preview_size: PreviewSize {
+                width: ART_PREVIEW_WIDTH,
+                height: ART_PREVIEW_HEIGHT,
+            },
+            preview_corners: None,
+            contrast: Point { x: 0.0, y: 0.0 },
+            contrast_track: None,
+        }
+    }
+}
+
+impl ElementOffsets {
+    fn preview_quad(self) -> [Point; 4] {
+        self.preview_corners.unwrap_or_else(|| {
+            let left = ART_PREVIEW_X + self.preview.x;
+            let top = ART_PREVIEW_Y + self.preview.y;
+            [
+                Point { x: left, y: top },
+                Point {
+                    x: left + self.preview_size.width,
+                    y: top,
+                },
+                Point {
+                    x: left + self.preview_size.width,
+                    y: top + self.preview_size.height,
+                },
+                Point {
+                    x: left,
+                    y: top + self.preview_size.height,
+                },
+            ]
+        })
+    }
+
+    fn contrast_track(self) -> ContrastTrack {
+        self.contrast_track.unwrap_or_else(|| {
+            let start = Point {
+                x: ART_CONTRAST_SLIDER_X + self.contrast.x,
+                y: ART_CONTRAST_SLIDER_Y + self.contrast.y,
+            };
+            ContrastTrack {
+                start,
+                end: Point {
+                    x: start.x + ART_CONTRAST_SLIDER_WIDTH,
+                    y: start.y,
+                },
+            }
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MovableElement {
+    Preview,
+    Contrast,
+}
+
 pub(crate) struct WallpaperWidget {
     layout: QuadLayout,
     wallpapers: Vec<PathBuf>,
@@ -60,16 +151,18 @@ pub(crate) struct WallpaperWidget {
     contrast_settings_path: Option<PathBuf>,
     contrast_dragging: bool,
     contrast_dirty: bool,
+    element_offsets: ElementOffsets,
     pressed_control: Option<Control>,
     hovered_control: Option<Control>,
 }
 
 impl WallpaperWidget {
     pub(crate) fn new() -> Result<Self, String> {
-        let settings_path = config_path()?;
-        let layout = read_layout(&settings_path)?;
+        let layout = read_layout(&config_path()?)?;
         let contrast_settings_path = contrast_config_path()?;
         let contrast = read_contrast(&contrast_settings_path)?;
+        let element_settings_path = elements_config_path()?;
+        let element_offsets = read_element_offsets(&element_settings_path)?;
         let wallpapers = read_wallpaper_presets(&wallpapers_directory())?;
         let current_wallpaper = read_current_wallpaper()?;
         Ok(Self::with_state(
@@ -78,14 +171,21 @@ impl WallpaperWidget {
             current_wallpaper,
             contrast,
             Some(contrast_settings_path),
+            element_offsets,
         ))
     }
 
     pub(crate) fn fallback() -> Self {
-        let layout = match config_path().and_then(|path| read_layout(&path)) {
-            Ok(layout) => layout,
+        let layout = match config_path() {
+            Ok(path) => match read_layout(&path) {
+                Ok(layout) => layout,
+                Err(error) => {
+                    eprintln!("Could not load wallpaper widget position: {error}");
+                    DEFAULT_LAYOUT
+                }
+            },
             Err(error) => {
-                eprintln!("Could not load wallpaper widget position: {error}");
+                eprintln!("Could not locate wallpaper widget settings: {error}");
                 DEFAULT_LAYOUT
             }
         };
@@ -100,6 +200,19 @@ impl WallpaperWidget {
             Err(error) => {
                 eprintln!("Could not locate wallpaper contrast setting: {error}");
                 (DEFAULT_CONTRAST, None)
+            }
+        };
+        let element_offsets = match elements_config_path() {
+            Ok(path) => match read_element_offsets(&path) {
+                Ok(offsets) => offsets,
+                Err(error) => {
+                    eprintln!("Could not load wallpaper widget component positions: {error}");
+                    ElementOffsets::default()
+                }
+            },
+            Err(error) => {
+                eprintln!("Could not locate wallpaper widget component settings: {error}");
+                ElementOffsets::default()
             }
         };
         let wallpapers = match read_wallpaper_presets(&wallpapers_directory()) {
@@ -122,6 +235,7 @@ impl WallpaperWidget {
             current_wallpaper,
             contrast,
             contrast_settings_path,
+            element_offsets,
         )
     }
 
@@ -131,6 +245,7 @@ impl WallpaperWidget {
         current_wallpaper: Option<PathBuf>,
         contrast: f64,
         contrast_settings_path: Option<PathBuf>,
+        element_offsets: ElementOffsets,
     ) -> Self {
         let mut widget = Self {
             layout,
@@ -142,6 +257,7 @@ impl WallpaperWidget {
             contrast_settings_path,
             contrast_dragging: false,
             contrast_dirty: false,
+            element_offsets,
             pressed_control: None,
             hovered_control: None,
         };
@@ -171,7 +287,21 @@ impl WallpaperWidget {
         cairo_transform(cr, &self.layout.content_transform());
 
         if let Some(panel) = self.panel_surface {
-            draw_preview(cr, self.preview_pixbuf);
+            draw_preview(
+                cr,
+                self.preview_pixbuf,
+                self.layout.width,
+                self.layout.height,
+                self.element_offsets.preview_quad(),
+            );
+            draw_contrast_slider(
+                cr,
+                self.contrast,
+                self.contrast_dragging,
+                self.layout.width,
+                self.layout.height,
+                self.element_offsets.contrast_track(),
+            );
             draw_scaled_surface(
                 cr,
                 panel,
@@ -195,24 +325,14 @@ impl WallpaperWidget {
                     );
                 }
             }
-            draw_contrast_slider(
+        } else {
+            draw_preview(
                 cr,
-                self.contrast,
-                self.contrast_dragging,
+                self.preview_pixbuf,
                 self.layout.width,
                 self.layout.height,
+                self.element_offsets.preview_quad(),
             );
-            draw_text(
-                cr,
-                &format!("{:.0}%", self.contrast * 100.0),
-                CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH + 12.0,
-                CONTRAST_SLIDER_Y + 4.0,
-                9.0,
-                (0.84, 0.9, 1.0, 0.98),
-                true,
-            );
-        } else {
-            draw_preview(cr, self.preview_pixbuf);
             draw_text(
                 cr,
                 "WALLPAPER",
@@ -256,15 +376,7 @@ impl WallpaperWidget {
                 self.contrast_dragging,
                 self.layout.width,
                 self.layout.height,
-            );
-            draw_text(
-                cr,
-                &format!("{:.0}%", self.contrast * 100.0),
-                CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH + 12.0,
-                CONTRAST_SLIDER_Y + 4.0,
-                9.0,
-                (0.84, 0.75, 0.96, 0.94),
-                true,
+                self.element_offsets.contrast_track(),
             );
         }
 
@@ -284,9 +396,11 @@ impl WallpaperWidget {
             return Ok((false, false));
         }
         let pointer = logical_point(x, y, screen_w, screen_h);
-        if !point_in_polygon(self.layout.corners, pointer) {
+        let inside = point_in_polygon(self.layout.corners, pointer);
+        if !inside {
             return Ok((false, false));
         }
+
         let Some((local_x, local_y)) = self.layout.local_point(pointer) else {
             return Ok((false, false));
         };
@@ -295,13 +409,27 @@ impl WallpaperWidget {
             self.hovered_control = Some(control);
             return Ok((true, false));
         }
-        if contrast_slider_contains(local_x, local_y, self.layout.width, self.layout.height) {
+        let track = self.element_offsets.contrast_track();
+        if contrast_slider_contains(
+            local_x,
+            local_y,
+            self.layout.width,
+            self.layout.height,
+            track,
+        ) {
             self.contrast_dragging = true;
             self.contrast_dirty = false;
-            self.update_contrast(local_x, self.layout.width);
+            self.update_contrast(
+                local_x,
+                local_y,
+                self.layout.width,
+                self.layout.height,
+                track,
+            );
             return Ok((true, false));
         }
-        Ok((false, false))
+
+        Ok((true, false))
     }
 
     pub(crate) fn pointer_motion(
@@ -313,24 +441,36 @@ impl WallpaperWidget {
     ) -> (bool, bool) {
         let pointer = logical_point(x, y, screen_w, screen_h);
         if self.contrast_dragging {
-            let Some((local_x, _)) = self.layout.local_point(pointer) else {
+            let Some((local_x, local_y)) = self.layout.local_point(pointer) else {
                 return (false, false);
             };
-            return (self.update_contrast(local_x, self.layout.width), false);
+            return (
+                self.update_contrast(
+                    local_x,
+                    local_y,
+                    self.layout.width,
+                    self.layout.height,
+                    self.element_offsets.contrast_track(),
+                ),
+                false,
+            );
         }
-        let next_hovered = point_in_polygon(self.layout.corners, pointer)
-            .then(|| self.layout.local_point(pointer))
-            .flatten()
-            .and_then(|(local_x, local_y)| {
-                control_at(local_x, local_y, self.layout.width, self.layout.height)
-            });
+        let inside = point_in_polygon(self.layout.corners, pointer);
+        let local = inside.then(|| self.layout.local_point(pointer)).flatten();
+        let next_hovered = local.and_then(|(local_x, local_y)| {
+            control_at(local_x, local_y, self.layout.width, self.layout.height)
+        });
         let changed = self.hovered_control != next_hovered;
         self.hovered_control = next_hovered;
         (changed, false)
     }
 
     pub(crate) fn pointer_leave(&mut self) -> bool {
-        self.hovered_control.take().is_some()
+        if self.contrast_dragging {
+            return false;
+        }
+        let control_changed = self.hovered_control.take().is_some();
+        control_changed
     }
 
     pub(crate) fn pointer_release(&mut self) -> Result<bool, String> {
@@ -448,10 +588,22 @@ impl WallpaperWidget {
         self.apply_wallpaper(wallpaper)
     }
 
-    fn update_contrast(&mut self, local_x: f64, width: f64) -> bool {
-        let slider_x = CONTRAST_SLIDER_X * width / DEFAULT_LAYOUT.width;
-        let slider_width = CONTRAST_SLIDER_WIDTH * width / DEFAULT_LAYOUT.width;
-        let next = ((local_x - slider_x) / slider_width).clamp(0.0, 1.0) * MAX_CONTRAST;
+    fn update_contrast(
+        &mut self,
+        local_x: f64,
+        local_y: f64,
+        width: f64,
+        height: f64,
+        track: ContrastTrack,
+    ) -> bool {
+        let point = local_to_artwork(local_x, local_y, width, height);
+        let dx = track.end.x - track.start.x;
+        let dy = track.end.y - track.start.y;
+        let length_squared = dx * dx + dy * dy;
+        let progress = (((point.x - track.start.x) * dx + (point.y - track.start.y) * dy)
+            / length_squared)
+            .clamp(0.0, 1.0);
+        let next = progress * MAX_CONTRAST;
         if (next - self.contrast).abs() < f64::EPSILON {
             return false;
         }
@@ -507,16 +659,6 @@ impl Drop for WallpaperWidget {
     }
 }
 
-fn validate_layout(layout: QuadLayout) -> Result<(), String> {
-    layout.validate()?;
-    if !(MIN_WIDTH..=MAX_WIDTH).contains(&layout.width)
-        || !(MIN_HEIGHT..=MAX_HEIGHT).contains(&layout.height)
-    {
-        return Err("wallpaper widget layout is outside the supported size".to_owned());
-    }
-    Ok(())
-}
-
 fn config_path() -> Result<PathBuf, String> {
     let config_home = env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
@@ -527,6 +669,73 @@ fn config_path() -> Result<PathBuf, String> {
 
 fn contrast_config_path() -> Result<PathBuf, String> {
     config_path().map(|path| path.with_file_name("wallpaper-widget-contrast.json"))
+}
+
+fn elements_config_path() -> Result<PathBuf, String> {
+    config_path().map(|path| path.with_file_name("wallpaper-widget-elements.json"))
+}
+
+fn read_element_offsets(path: &Path) -> Result<ElementOffsets, String> {
+    let offsets = match fs::read(path) {
+        Ok(contents) => serde_json::from_slice::<ElementOffsets>(&contents).map_err(|error| {
+            format!(
+                "could not parse wallpaper component settings {}: {error}",
+                path.display()
+            )
+        })?,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => ElementOffsets::default(),
+        Err(error) => {
+            return Err(format!(
+                "could not read wallpaper component settings {}: {error}",
+                path.display()
+            ))
+        }
+    };
+    validate_element_offsets(offsets)?;
+    Ok(offsets)
+}
+
+fn validate_element_offsets(offsets: ElementOffsets) -> Result<(), String> {
+    if !offsets.preview_size.width.is_finite()
+        || !offsets.preview_size.height.is_finite()
+        || !offsets.preview.x.is_finite()
+        || !offsets.preview.y.is_finite()
+        || offsets.preview_size.width < MIN_PREVIEW_WIDTH
+        || offsets.preview_size.height < MIN_PREVIEW_HEIGHT
+        || offsets.preview_size.width > ART_PANEL_WIDTH
+        || offsets.preview_size.height > ART_PANEL_HEIGHT
+    {
+        return Err("wallpaper preview size is outside the supported range".to_owned());
+    }
+    if offsets.preview_corners.is_none()
+        && clamp_element_offset(
+            MovableElement::Preview,
+            offsets.preview,
+            offsets.preview_size,
+        ) != offsets.preview
+    {
+        return Err("wallpaper component position is outside the panel".to_owned());
+    }
+    if !valid_preview_quad(offsets.preview_quad()) {
+        return Err("wallpaper preview corners are invalid or outside the panel".to_owned());
+    }
+    let contrast_position_invalid = match offsets.contrast_track {
+        Some(track) => !valid_contrast_track(track),
+        None => {
+            clamp_element_offset(
+                MovableElement::Contrast,
+                offsets.contrast,
+                offsets.preview_size,
+            ) != offsets.contrast
+        }
+    };
+    if !offsets.contrast.x.is_finite()
+        || !offsets.contrast.y.is_finite()
+        || contrast_position_invalid
+    {
+        return Err("wallpaper component position is outside the panel".to_owned());
+    }
+    Ok(())
 }
 
 fn load_wallpaper_art(filename: &str) -> Option<usize> {
@@ -566,6 +775,16 @@ fn read_contrast(path: &Path) -> Result<f64, String> {
     } else {
         Ok(contrast)
     }
+}
+
+fn validate_layout(layout: QuadLayout) -> Result<(), String> {
+    layout.validate()?;
+    if !(MIN_WIDTH..=MAX_WIDTH).contains(&layout.width)
+        || !(MIN_HEIGHT..=MAX_HEIGHT).contains(&layout.height)
+    {
+        return Err("wallpaper widget layout is outside the supported size".to_owned());
+    }
+    Ok(())
 }
 
 fn read_layout(path: &Path) -> Result<QuadLayout, String> {
@@ -832,8 +1051,8 @@ fn load_preview(path: &Path) -> Option<usize> {
     let pixbuf = unsafe {
         gdk_pixbuf_new_from_file_at_scale(
             filename.as_ptr(),
-            (PREVIEW_WIDTH * 2.0) as i32,
-            (PREVIEW_HEIGHT * 2.0) as i32,
+            (ART_PREVIEW_WIDTH * 2.0) as i32,
+            (ART_PREVIEW_HEIGHT * 2.0) as i32,
             1,
             ptr::null_mut(),
         )
@@ -846,19 +1065,88 @@ fn load_preview(path: &Path) -> Option<usize> {
     }
 }
 
-fn preview_cover_geometry(source_width: f64, source_height: f64) -> Option<(f64, f64, f64)> {
+fn quad_bounds(corners: [Point; 4]) -> (f64, f64, f64, f64) {
+    let min_x = corners
+        .iter()
+        .map(|point| point.x)
+        .fold(f64::INFINITY, f64::min);
+    let min_y = corners
+        .iter()
+        .map(|point| point.y)
+        .fold(f64::INFINITY, f64::min);
+    let max_x = corners
+        .iter()
+        .map(|point| point.x)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let max_y = corners
+        .iter()
+        .map(|point| point.y)
+        .fold(f64::NEG_INFINITY, f64::max);
+    (min_x, min_y, max_x - min_x, max_y - min_y)
+}
+
+fn valid_preview_quad(corners: [Point; 4]) -> bool {
+    if corners.iter().any(|point| {
+        !point.x.is_finite()
+            || !point.y.is_finite()
+            || !(0.0..=ART_PANEL_WIDTH).contains(&point.x)
+            || !(0.0..=ART_PANEL_HEIGHT).contains(&point.y)
+    }) {
+        return false;
+    }
+
+    let (_, _, bounds_width, bounds_height) = quad_bounds(corners);
+    if bounds_width < MIN_PREVIEW_WIDTH || bounds_height < MIN_PREVIEW_HEIGHT {
+        return false;
+    }
+
+    let mut twice_area = 0.0;
+    for index in 0..4 {
+        let current = corners[index];
+        let next = corners[(index + 1) % 4];
+        let following = corners[(index + 2) % 4];
+        let edge_x = next.x - current.x;
+        let edge_y = next.y - current.y;
+        let next_x = following.x - next.x;
+        let next_y = following.y - next.y;
+        let cross = edge_x * next_y - edge_y * next_x;
+        let edge_length = edge_x.hypot(edge_y);
+        if cross <= 1.0e-3 || edge_length < MIN_PREVIEW_EDGE_LENGTH {
+            return false;
+        }
+        twice_area += current.x * next.y - next.x * current.y;
+    }
+    twice_area.abs() >= MIN_PREVIEW_AREA * 2.0
+}
+
+fn cover_crop_geometry(
+    source_width: f64,
+    source_height: f64,
+    destination_width: f64,
+    destination_height: f64,
+) -> Option<(f64, f64, f64, f64, f64)> {
     if !source_width.is_finite()
         || !source_height.is_finite()
+        || !destination_width.is_finite()
+        || !destination_height.is_finite()
         || source_width <= 0.0
         || source_height <= 0.0
+        || destination_width <= 0.0
+        || destination_height <= 0.0
     {
         return None;
     }
 
-    let scale = (PREVIEW_WIDTH / source_width).max(PREVIEW_HEIGHT / source_height);
-    let x = PREVIEW_X + (PREVIEW_WIDTH - source_width * scale) / 2.0;
-    let y = PREVIEW_Y + (PREVIEW_HEIGHT - source_height * scale) / 2.0;
-    Some((scale, x, y))
+    let scale = (destination_width / source_width).max(destination_height / source_height);
+    let crop_width = destination_width / scale;
+    let crop_height = destination_height / scale;
+    Some((
+        scale,
+        (source_width - crop_width) / 2.0,
+        (source_height - crop_height) / 2.0,
+        crop_width,
+        crop_height,
+    ))
 }
 
 fn control_bounds(control: Control, width: f64, height: f64) -> (f64, f64, f64, f64, &'static str) {
@@ -866,81 +1154,293 @@ fn control_bounds(control: Control, width: f64, height: f64) -> (f64, f64, f64, 
     let scale_y = height / ART_PANEL_HEIGHT;
     match control {
         Control::Previous => (
-            494.0 * scale_x,
-            105.0 * scale_y,
-            40.0 * scale_x,
-            43.0 * scale_y,
+            225.0 * scale_x,
+            126.0 * scale_y,
+            42.0 * scale_x,
+            45.0 * scale_y,
             "<",
         ),
         Control::Next => (
-            538.0 * scale_x,
-            105.0 * scale_y,
-            40.0 * scale_x,
-            43.0 * scale_y,
+            269.0 * scale_x,
+            126.0 * scale_y,
+            42.0 * scale_x,
+            45.0 * scale_y,
             ">",
         ),
         Control::Shuffle => (
-            625.0 * scale_x,
-            109.0 * scale_y,
-            125.0 * scale_x,
-            45.0 * scale_y,
+            443.0 * scale_x,
+            92.0 * scale_y,
+            132.0 * scale_x,
+            52.0 * scale_y,
             "SHUFFLE",
         ),
         Control::Choose => (
-            817.0 * scale_x,
-            115.0 * scale_y,
-            120.0 * scale_x,
-            42.0 * scale_y,
+            798.0 * scale_x,
+            103.0 * scale_y,
+            124.0 * scale_x,
+            54.0 * scale_y,
             "UPLOAD",
         ),
     }
 }
 
-fn contrast_slider_bounds(width: f64, height: f64) -> (f64, f64, f64) {
-    let scale_x = width / DEFAULT_LAYOUT.width;
-    let scale_y = height / DEFAULT_LAYOUT.height;
+fn contrast_element_artwork_bounds(track: ContrastTrack) -> (f64, f64, f64, f64) {
     (
-        CONTRAST_SLIDER_X * scale_x,
-        CONTRAST_SLIDER_Y * scale_y,
-        CONTRAST_SLIDER_WIDTH * scale_x,
+        track.start.x.min(track.end.x) - 9.0,
+        track.start.y.min(track.end.y) - 9.0,
+        track.start.x.max(track.end.x) + 9.0,
+        track.start.y.max(track.end.y) + 9.0,
     )
 }
 
-fn contrast_slider_contains(x: f64, y: f64, width: f64, height: f64) -> bool {
-    let (slider_x, slider_y, slider_width) = contrast_slider_bounds(width, height);
-    let scale_y = height / DEFAULT_LAYOUT.height;
-    (slider_x - 12.0..=slider_x + slider_width + 12.0).contains(&x)
-        && (slider_y - 15.0 * scale_y..=slider_y + 15.0 * scale_y).contains(&y)
+fn contrast_slider_bounds(width: f64, height: f64, track: ContrastTrack) -> (Point, Point) {
+    (
+        artwork_to_local(track.start, width, height),
+        artwork_to_local(track.end, width, height),
+    )
 }
 
-unsafe fn draw_preview(cr: *mut c_void, preview_pixbuf: Option<usize>) {
-    let preview_geometry = preview_pixbuf.and_then(|pixbuf| {
-        let pixbuf = pixbuf as *mut c_void;
-        let width = gdk_pixbuf_get_width(pixbuf) as f64;
-        let height = gdk_pixbuf_get_height(pixbuf) as f64;
-        preview_cover_geometry(width, height).map(|geometry| (pixbuf, geometry))
+fn valid_contrast_track(track: ContrastTrack) -> bool {
+    let points = [track.start, track.end];
+    if points
+        .iter()
+        .any(|point| !point.x.is_finite() || !point.y.is_finite())
+    {
+        return false;
+    }
+    let length = (track.end.x - track.start.x).hypot(track.end.y - track.start.y);
+    if !(MIN_CONTRAST_TRACK_LENGTH..=ART_PANEL_WIDTH).contains(&length) {
+        return false;
+    }
+    let (left, top, right, bottom) = contrast_element_artwork_bounds(track);
+    left >= 0.0 && top >= 0.0 && right <= ART_PANEL_WIDTH && bottom <= ART_PANEL_HEIGHT
+}
+
+fn element_bounds_in_artwork(
+    element: MovableElement,
+    preview_size: PreviewSize,
+) -> (f64, f64, f64, f64) {
+    match element {
+        MovableElement::Preview => (
+            ART_PREVIEW_X,
+            ART_PREVIEW_Y,
+            preview_size.width,
+            preview_size.height,
+        ),
+        MovableElement::Contrast => (
+            ART_CONTRAST_SLIDER_X,
+            ART_CONTRAST_SLIDER_Y - 12.0,
+            ART_CONTRAST_SLIDER_WIDTH + CONTRAST_MOVE_AREA_GAP + ART_CONTRAST_MOVE_AREA_WIDTH,
+            24.0,
+        ),
+    }
+}
+
+fn clamp_element_offset(
+    element: MovableElement,
+    offset: Point,
+    preview_size: PreviewSize,
+) -> Point {
+    let (x, y, width, height) = element_bounds_in_artwork(element, preview_size);
+    Point {
+        x: offset.x.clamp(-x, ART_PANEL_WIDTH - x - width),
+        y: offset.y.clamp(-y, ART_PANEL_HEIGHT - y - height),
+    }
+}
+
+fn local_to_artwork(x: f64, y: f64, width: f64, height: f64) -> Point {
+    Point {
+        x: x * ART_PANEL_WIDTH / width,
+        y: y * ART_PANEL_HEIGHT / height,
+    }
+}
+
+fn contrast_slider_contains(x: f64, y: f64, width: f64, height: f64, track: ContrastTrack) -> bool {
+    let point = local_to_artwork(x, y, width, height);
+    let dx = track.end.x - track.start.x;
+    let dy = track.end.y - track.start.y;
+    let length = dx.hypot(dy);
+    let projection =
+        ((point.x - track.start.x) * dx + (point.y - track.start.y) * dy) / (length * length);
+    if !(-12.0 / length..=1.0 + 12.0 / length).contains(&projection) {
+        return false;
+    }
+    let closest = Point {
+        x: track.start.x + projection.clamp(0.0, 1.0) * dx,
+        y: track.start.y + projection.clamp(0.0, 1.0) * dy,
+    };
+    (point.x - closest.x).hypot(point.y - closest.y) <= 10.0
+}
+
+fn artwork_to_local(point: Point, width: f64, height: f64) -> Point {
+    Point {
+        x: point.x * width / ART_PANEL_WIDTH,
+        y: point.y * height / ART_PANEL_HEIGHT,
+    }
+}
+
+fn bilinear_point(corners: [Point; 4], u: f64, v: f64) -> Point {
+    let top_left = corners[0];
+    let top_right = corners[1];
+    let bottom_right = corners[2];
+    let bottom_left = corners[3];
+    Point {
+        x: top_left.x * (1.0 - u) * (1.0 - v)
+            + top_right.x * u * (1.0 - v)
+            + bottom_right.x * u * v
+            + bottom_left.x * (1.0 - u) * v,
+        y: top_left.y * (1.0 - u) * (1.0 - v)
+            + top_right.y * u * (1.0 - v)
+            + bottom_right.y * u * v
+            + bottom_left.y * (1.0 - u) * v,
+    }
+}
+
+fn triangle_transform(source: [Point; 3], destination: [Point; 3]) -> Option<cairo_matrix_t> {
+    let source_x1 = source[1].x - source[0].x;
+    let source_y1 = source[1].y - source[0].y;
+    let source_x2 = source[2].x - source[0].x;
+    let source_y2 = source[2].y - source[0].y;
+    let determinant = source_x1 * source_y2 - source_x2 * source_y1;
+    if determinant.abs() < f64::EPSILON {
+        return None;
+    }
+
+    let destination_x1 = destination[1].x - destination[0].x;
+    let destination_y1 = destination[1].y - destination[0].y;
+    let destination_x2 = destination[2].x - destination[0].x;
+    let destination_y2 = destination[2].y - destination[0].y;
+    let xx = (destination_x1 * source_y2 - destination_x2 * source_y1) / determinant;
+    let xy = (source_x1 * destination_x2 - source_x2 * destination_x1) / determinant;
+    let yx = (destination_y1 * source_y2 - destination_y2 * source_y1) / determinant;
+    let yy = (source_x1 * destination_y2 - source_x2 * destination_y1) / determinant;
+    Some(cairo_matrix_t {
+        xx,
+        yx,
+        xy,
+        yy,
+        x0: destination[0].x - xx * source[0].x - xy * source[0].y,
+        y0: destination[0].y - yx * source[0].x - yy * source[0].y,
+    })
+}
+
+unsafe fn draw_preview_triangle(
+    cr: *mut c_void,
+    pixbuf: *mut c_void,
+    source: [Point; 3],
+    destination: [Point; 3],
+) {
+    let Some(transform) = triangle_transform(source, destination) else {
+        return;
+    };
+    cairo_save(cr);
+    cairo_new_path(cr);
+    cairo_move_to(cr, destination[0].x, destination[0].y);
+    cairo_line_to(cr, destination[1].x, destination[1].y);
+    cairo_line_to(cr, destination[2].x, destination[2].y);
+    cairo_close_path(cr);
+    cairo_clip(cr);
+    cairo_transform(cr, &transform);
+    gdk_cairo_set_source_pixbuf(cr, pixbuf, 0.0, 0.0);
+    cairo_paint(cr);
+    cairo_restore(cr);
+}
+
+unsafe fn draw_preview(
+    cr: *mut c_void,
+    preview_pixbuf: Option<usize>,
+    width: f64,
+    height: f64,
+    corners: [Point; 4],
+) {
+    let local_corners = corners.map(|point| artwork_to_local(point, width, height));
+    let image_geometry = preview_pixbuf.and_then(|value| {
+        let pixbuf = value as *mut c_void;
+        let source_width = gdk_pixbuf_get_width(pixbuf) as f64;
+        let source_height = gdk_pixbuf_get_height(pixbuf) as f64;
+        let (_, _, bounds_width, bounds_height) = quad_bounds(corners);
+        cover_crop_geometry(source_width, source_height, bounds_width, bounds_height).map(
+            |(_, crop_x, crop_y, crop_width, crop_height)| {
+                (pixbuf, crop_x, crop_y, crop_width, crop_height)
+            },
+        )
     });
-    if let Some((pixbuf, (scale, x, y))) = preview_geometry {
+    if let Some((pixbuf, crop_x, crop_y, crop_width, crop_height)) = image_geometry {
+        let columns = 8;
+        let rows = 4;
+
         cairo_save(cr);
-        cairo_rectangle(cr, PREVIEW_X, PREVIEW_Y, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+        cairo_new_path(cr);
+        cairo_move_to(cr, local_corners[0].x, local_corners[0].y);
+        for corner in &local_corners[1..] {
+            cairo_line_to(cr, corner.x, corner.y);
+        }
+        cairo_close_path(cr);
         cairo_clip(cr);
-        cairo_translate(cr, x, y);
-        cairo_scale(cr, scale, scale);
-        gdk_cairo_set_source_pixbuf(cr, pixbuf, 0.0, 0.0);
-        cairo_paint(cr);
+
+        for row in 0..rows {
+            let v0 = row as f64 / rows as f64;
+            let v1 = (row + 1) as f64 / rows as f64;
+            for column in 0..columns {
+                let u0 = column as f64 / columns as f64;
+                let u1 = (column + 1) as f64 / columns as f64;
+                let source = [
+                    Point {
+                        x: crop_x + crop_width * u0,
+                        y: crop_y + crop_height * v0,
+                    },
+                    Point {
+                        x: crop_x + crop_width * u1,
+                        y: crop_y + crop_height * v0,
+                    },
+                    Point {
+                        x: crop_x + crop_width * u1,
+                        y: crop_y + crop_height * v1,
+                    },
+                    Point {
+                        x: crop_x + crop_width * u0,
+                        y: crop_y + crop_height * v1,
+                    },
+                ];
+                let destination = [
+                    artwork_to_local(bilinear_point(corners, u0, v0), width, height),
+                    artwork_to_local(bilinear_point(corners, u1, v0), width, height),
+                    artwork_to_local(bilinear_point(corners, u1, v1), width, height),
+                    artwork_to_local(bilinear_point(corners, u0, v1), width, height),
+                ];
+                draw_preview_triangle(
+                    cr,
+                    pixbuf,
+                    [source[0], source[1], source[2]],
+                    [destination[0], destination[1], destination[2]],
+                );
+                draw_preview_triangle(
+                    cr,
+                    pixbuf,
+                    [source[0], source[2], source[3]],
+                    [destination[0], destination[2], destination[3]],
+                );
+            }
+        }
         cairo_restore(cr);
     } else {
+        let (x, y, bounds_width, bounds_height) = quad_bounds(corners);
         draw_text(
             cr,
             "NO PREVIEW",
-            PREVIEW_X + 40.0,
-            PREVIEW_Y + PREVIEW_HEIGHT * 0.55,
+            (x + bounds_width * 0.26) * width / ART_PANEL_WIDTH,
+            (y + bounds_height * 0.55) * height / ART_PANEL_HEIGHT,
             11.0,
             (0.66, 0.84, 0.9, 0.8),
             true,
         );
     }
-    cairo_rectangle(cr, PREVIEW_X, PREVIEW_Y, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+    cairo_new_path(cr);
+    cairo_move_to(cr, local_corners[0].x, local_corners[0].y);
+    for corner in &local_corners[1..] {
+        cairo_line_to(cr, corner.x, corner.y);
+    }
+    cairo_close_path(cr);
     cairo_set_source_rgba(cr, 0.42, 0.9, 1.0, 0.62);
     cairo_set_line_width(cr, 1.4);
     cairo_stroke(cr);
@@ -981,19 +1481,28 @@ unsafe fn draw_contrast_slider(
     dragging: bool,
     width: f64,
     height: f64,
+    track: ContrastTrack,
 ) {
     let progress = (contrast / MAX_CONTRAST).clamp(0.0, 1.0);
-    let (slider_x, slider_y, slider_width) = contrast_slider_bounds(width, height);
-    cairo_rectangle(cr, slider_x, slider_y - 2.0, slider_width, 4.0);
+    let (start, end) = contrast_slider_bounds(width, height, track);
+    let progress_point = Point {
+        x: start.x + (end.x - start.x) * progress,
+        y: start.y + (end.y - start.y) * progress,
+    };
+    cairo_move_to(cr, start.x, start.y);
+    cairo_line_to(cr, end.x, end.y);
     cairo_set_source_rgba(cr, 0.18, 0.26, 0.55, 0.85);
-    cairo_fill(cr);
-    cairo_rectangle(cr, slider_x, slider_y - 2.0, slider_width * progress, 4.0);
+    cairo_set_line_width(cr, 4.0);
+    cairo_stroke(cr);
+    cairo_move_to(cr, start.x, start.y);
+    cairo_line_to(cr, progress_point.x, progress_point.y);
     cairo_set_source_rgba(cr, 0.34, 0.55, 1.0, 0.98);
-    cairo_fill(cr);
+    cairo_set_line_width(cr, 4.0);
+    cairo_stroke(cr);
     cairo_arc(
         cr,
-        slider_x + slider_width * progress,
-        slider_y,
+        progress_point.x,
+        progress_point.y,
         if dragging { 8.0 } else { 6.0 },
         0.0,
         std::f64::consts::TAU,
@@ -1063,26 +1572,38 @@ mod tests {
 
     #[test]
     fn default_layout_is_valid_and_sits_in_the_left_top_area() {
-        assert!(validate_layout(DEFAULT_LAYOUT).is_ok());
+        assert!(DEFAULT_LAYOUT.validate().is_ok());
         assert!(DEFAULT_LAYOUT.corners[0].x < 100.0);
         assert!(DEFAULT_LAYOUT.corners[0].y < 100.0);
         assert!(DEFAULT_LAYOUT.width >= 1000.0);
+        assert_eq!(
+            WallpaperWidget::with_state(
+                DEFAULT_LAYOUT,
+                Vec::new(),
+                None,
+                DEFAULT_CONTRAST,
+                None,
+                ElementOffsets::default(),
+            )
+            .layout,
+            DEFAULT_LAYOUT
+        );
     }
 
     #[test]
-    fn preview_cover_geometry_fills_and_centers_landscape_and_portrait_images() {
+    fn preview_cover_crop_fills_and_centers_landscape_and_portrait_images() {
+        let size = ElementOffsets::default().preview_size;
         for (source_width, source_height) in [(360.0, 152.0), (140.0, 224.0)] {
-            let (scale, x, y) = preview_cover_geometry(source_width, source_height).unwrap();
-            let scaled_width = source_width * scale;
-            let scaled_height = source_height * scale;
+            let (scale, crop_x, crop_y, crop_width, crop_height) =
+                cover_crop_geometry(source_width, source_height, size.width, size.height).unwrap();
 
-            assert!(scaled_width >= PREVIEW_WIDTH);
-            assert!(scaled_height >= PREVIEW_HEIGHT);
-            assert!((x + scaled_width / 2.0 - (PREVIEW_X + PREVIEW_WIDTH / 2.0)).abs() < 1e-9);
-            assert!((y + scaled_height / 2.0 - (PREVIEW_Y + PREVIEW_HEIGHT / 2.0)).abs() < 1e-9);
+            assert!((crop_width * scale - size.width).abs() < 1e-9);
+            assert!((crop_height * scale - size.height).abs() < 1e-9);
+            assert!((crop_x - (source_width - crop_width) / 2.0).abs() < 1e-9);
+            assert!((crop_y - (source_height - crop_height) / 2.0).abs() < 1e-9);
         }
 
-        assert!(preview_cover_geometry(0.0, PREVIEW_HEIGHT).is_none());
+        assert!(cover_crop_geometry(0.0, 64.0, size.width, size.height,).is_none());
     }
 
     #[test]
@@ -1112,24 +1633,43 @@ mod tests {
     }
 
     #[test]
-    fn saved_widget_position_is_loaded_for_the_locked_layout() {
-        let directory = test_directory("saved-layout");
-        let path = directory.join("wallpaper-widget.json");
-        let mut saved_layout = DEFAULT_LAYOUT;
-        saved_layout.corners[0].x += 120.0;
-        saved_layout.corners[1].y += 24.0;
-        fs::write(&path, serde_json::to_vec(&saved_layout).unwrap()).unwrap();
-
-        assert_eq!(read_layout(&path).unwrap(), saved_layout);
-        fs::remove_dir_all(directory).unwrap();
-    }
-
-    #[test]
     fn wallpaper_navigation_wraps_and_defaults_to_first_or_last() {
         assert_eq!(relative_index(Some(2), 1, 3), 0);
         assert_eq!(relative_index(Some(0), -1, 3), 2);
         assert_eq!(relative_index(None, 1, 3), 0);
         assert_eq!(relative_index(None, -1, 3), 2);
+    }
+
+    #[test]
+    fn control_hit_regions_follow_the_cropped_pasin_artwork() {
+        let art_to_layout = |x: f64, y: f64| {
+            (
+                x * DEFAULT_LAYOUT.width / ART_PANEL_WIDTH,
+                y * DEFAULT_LAYOUT.height / ART_PANEL_HEIGHT,
+            )
+        };
+
+        for (control, art_point) in [
+            (Control::Previous, (246.0, 148.0)),
+            (Control::Next, (290.0, 148.0)),
+            (Control::Shuffle, (509.0, 118.0)),
+            (Control::Choose, (860.0, 130.0)),
+        ] {
+            let (x, y) = art_to_layout(art_point.0, art_point.1);
+            assert_eq!(
+                control_at(x, y, DEFAULT_LAYOUT.width, DEFAULT_LAYOUT.height),
+                Some(control)
+            );
+        }
+
+        let (slider_x, slider_y) = art_to_layout(500.0, 165.0);
+        assert!(contrast_slider_contains(
+            slider_x,
+            slider_y,
+            DEFAULT_LAYOUT.width,
+            DEFAULT_LAYOUT.height,
+            ElementOffsets::default().contrast_track(),
+        ));
     }
 
     #[test]
@@ -1142,14 +1682,19 @@ mod tests {
             None,
             DEFAULT_CONTRAST,
             Some(settings_path.clone()),
+            ElementOffsets::default(),
         );
         let original_layout = widget.layout;
-        let start = DEFAULT_LAYOUT.point_from_local(
-            CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH * 0.3,
-            CONTRAST_SLIDER_Y,
+        let (slider_start, slider_end) = contrast_slider_bounds(
+            DEFAULT_LAYOUT.width,
+            DEFAULT_LAYOUT.height,
+            ElementOffsets::default().contrast_track(),
         );
-        let end = DEFAULT_LAYOUT
-            .point_from_local(CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH, CONTRAST_SLIDER_Y);
+        let start = DEFAULT_LAYOUT.point_from_local(
+            slider_start.x + (slider_end.x - slider_start.x) * 0.3,
+            slider_start.y + (slider_end.y - slider_start.y) * 0.3,
+        );
+        let end = DEFAULT_LAYOUT.point_from_local(slider_end.x, slider_end.y);
 
         assert_eq!(
             widget.pointer_press(1, start.x, start.y, 2560, 1080),
@@ -1166,6 +1711,208 @@ mod tests {
     }
 
     #[test]
+    fn contrast_track_geometry_remains_valid() {
+        let track = ElementOffsets::default().contrast_track();
+        assert!(valid_contrast_track(track));
+        assert!(!valid_contrast_track(ContrastTrack {
+            start: Point { x: 381.0, y: 165.0 },
+            end: Point { x: 400.0, y: 165.0 },
+        }));
+        assert!(!valid_contrast_track(ContrastTrack {
+            start: Point { x: 900.0, y: 165.0 },
+            end: Point {
+                x: 1050.0,
+                y: 165.0
+            },
+        }));
+    }
+
+    #[test]
+    fn preview_and_contrast_track_positions_are_locked() {
+        let directory = test_directory("locked-components");
+        let settings_path = directory.join("wallpaper-widget-elements.json");
+        let mut widget = WallpaperWidget::with_state(
+            DEFAULT_LAYOUT,
+            Vec::new(),
+            None,
+            DEFAULT_CONTRAST,
+            None,
+            ElementOffsets::default(),
+        );
+        let original_track = widget.element_offsets.contrast_track();
+
+        let (preview_x, preview_y, preview_width, preview_height) =
+            quad_bounds(widget.element_offsets.preview_quad());
+        let preview_start_local = artwork_to_local(
+            Point {
+                x: preview_x + preview_width / 2.0,
+                y: preview_y + preview_height / 2.0,
+            },
+            DEFAULT_LAYOUT.width,
+            DEFAULT_LAYOUT.height,
+        );
+        let preview_start =
+            DEFAULT_LAYOUT.point_from_local(preview_start_local.x, preview_start_local.y);
+        let preview_end = DEFAULT_LAYOUT
+            .point_from_local(preview_start_local.x + 20.0, preview_start_local.y + 10.0);
+        let locked_preview = widget.element_offsets.preview_quad();
+
+        assert_eq!(
+            widget.pointer_press(1, preview_start.x, preview_start.y, 2560, 1080),
+            Ok((true, false))
+        );
+        assert_eq!(
+            widget.pointer_motion(preview_end.x, preview_end.y, 2560, 1080),
+            (false, false)
+        );
+        assert_eq!(widget.pointer_release(), Ok(false));
+        assert_eq!(widget.element_offsets.preview_quad(), locked_preview);
+        assert_eq!(widget.element_offsets.contrast, Point { x: 0.0, y: 0.0 });
+
+        let old_drag_start = artwork_to_local(
+            Point { x: 700.0, y: 165.0 },
+            DEFAULT_LAYOUT.width,
+            DEFAULT_LAYOUT.height,
+        );
+        let old_drag_end =
+            DEFAULT_LAYOUT.point_from_local(old_drag_start.x + 18.0, old_drag_start.y + 9.0);
+        let old_drag_start = DEFAULT_LAYOUT.point_from_local(old_drag_start.x, old_drag_start.y);
+        assert_eq!(
+            widget.pointer_press(1, old_drag_start.x, old_drag_start.y, 2560, 1080),
+            Ok((true, false))
+        );
+        assert_eq!(
+            widget.pointer_motion(old_drag_end.x, old_drag_end.y, 2560, 1080),
+            (false, false)
+        );
+        assert_eq!(widget.pointer_release(), Ok(false));
+        assert_eq!(widget.element_offsets.preview_quad(), locked_preview);
+        assert_eq!(widget.element_offsets.contrast_track(), original_track);
+        assert_eq!(widget.contrast, DEFAULT_CONTRAST);
+        assert_eq!(widget.layout, DEFAULT_LAYOUT);
+        assert!(!settings_path.exists());
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn saved_preview_parallelogram_is_valid_and_preserved() {
+        let corners = [
+            Point { x: 85.0, y: 58.0 },
+            Point { x: 205.0, y: 68.0 },
+            Point { x: 195.0, y: 128.0 },
+            Point { x: 75.0, y: 118.0 },
+        ];
+        let offsets = ElementOffsets {
+            preview_corners: Some(corners),
+            ..ElementOffsets::default()
+        };
+        assert!(valid_preview_quad(corners));
+        assert!(validate_element_offsets(offsets).is_ok());
+        assert_eq!(offsets.preview_quad(), corners);
+
+        assert_point_near(
+            Point {
+                x: corners[1].x - corners[0].x,
+                y: corners[1].y - corners[0].y,
+            },
+            Point {
+                x: corners[2].x - corners[3].x,
+                y: corners[2].y - corners[3].y,
+            },
+        );
+        assert_point_near(
+            Point {
+                x: corners[3].x - corners[0].x,
+                y: corners[3].y - corners[0].y,
+            },
+            Point {
+                x: corners[2].x - corners[1].x,
+                y: corners[2].y - corners[1].y,
+            },
+        );
+        assert!(!valid_preview_quad([
+            Point { x: -1.0, y: 0.0 },
+            corners[1],
+            corners[2],
+            corners[3],
+        ]));
+        assert!(!valid_preview_quad([
+            corners[0], corners[2], corners[1], corners[3],
+        ]));
+    }
+
+    #[test]
+    fn triangle_transform_maps_image_vertices_to_preview_vertices() {
+        let source = [
+            Point { x: 0.0, y: 0.0 },
+            Point { x: 1.0, y: 0.0 },
+            Point { x: 0.0, y: 1.0 },
+        ];
+        let destination = [
+            Point { x: 4.0, y: 7.0 },
+            Point { x: 8.0, y: 9.0 },
+            Point { x: 2.0, y: 13.0 },
+        ];
+        let transform = triangle_transform(source, destination).unwrap();
+        for (source, expected) in source.into_iter().zip(destination) {
+            let actual = Point {
+                x: transform.xx * source.x + transform.xy * source.y + transform.x0,
+                y: transform.yx * source.x + transform.yy * source.y + transform.y0,
+            };
+            assert_point_near(actual, expected);
+        }
+    }
+
+    #[test]
+    fn old_component_settings_load_with_a_rectangular_preview() {
+        let directory = test_directory("legacy-component-settings");
+        let settings_path = directory.join("wallpaper-widget-elements.json");
+        fs::write(
+            &settings_path,
+            br#"{"preview":{"x":12.0,"y":8.0},"contrast":{"x":4.0,"y":2.0}}"#,
+        )
+        .unwrap();
+
+        let offsets = read_element_offsets(&settings_path).unwrap();
+        assert_eq!(offsets.preview_corners, None);
+        assert_eq!(offsets.contrast_track, None);
+        assert_point_near(offsets.preview_quad()[0], Point { x: 77.0, y: 57.0 });
+        assert_point_near(offsets.preview_quad()[2], Point { x: 209.0, y: 121.0 });
+        assert!(validate_element_offsets(ElementOffsets {
+            contrast: Point { x: 40.0, y: 0.0 },
+            ..ElementOffsets::default()
+        })
+        .is_ok());
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn movable_components_remain_inside_the_panel() {
+        for element in [MovableElement::Preview, MovableElement::Contrast] {
+            let offset = clamp_element_offset(
+                element,
+                Point {
+                    x: 10_000.0,
+                    y: 10_000.0,
+                },
+                ElementOffsets::default().preview_size,
+            );
+            let bounds = element_bounds_in_artwork(element, ElementOffsets::default().preview_size);
+            assert!(bounds.0 + offset.x + bounds.2 <= ART_PANEL_WIDTH);
+            assert!(bounds.1 + offset.y + bounds.3 <= ART_PANEL_HEIGHT);
+            assert!(validate_element_offsets({
+                let mut offsets = ElementOffsets::default();
+                match element {
+                    MovableElement::Preview => offsets.preview = offset,
+                    MovableElement::Contrast => offsets.contrast = offset,
+                }
+                offsets
+            })
+            .is_ok());
+        }
+    }
+
+    #[test]
     fn legacy_max_contrast_maps_to_the_new_full_range() {
         let directory = test_directory("legacy-contrast");
         let settings_path = directory.join("wallpaper-widget-contrast.json");
@@ -1176,34 +1923,55 @@ mod tests {
     }
 
     #[test]
-    fn locked_widget_ignores_body_and_corner_drags() {
-        let mut widget =
-            WallpaperWidget::with_state(DEFAULT_LAYOUT, Vec::new(), None, DEFAULT_CONTRAST, None);
-        let original = widget.layout;
-        let body = Point {
-            x: DEFAULT_LAYOUT.corners[0].x + 300.0,
-            y: DEFAULT_LAYOUT.corners[0].y + 80.0,
+    fn widget_position_is_locked_against_body_and_corner_drags() {
+        let directory = test_directory("locked-layout");
+        let settings_path = directory.join("wallpaper-widget.json");
+        let locked_layout = QuadLayout {
+            width: DEFAULT_LAYOUT.width,
+            height: DEFAULT_LAYOUT.height,
+            corners: [
+                Point { x: 300.0, y: 240.0 },
+                Point {
+                    x: 1180.0,
+                    y: 240.0,
+                },
+                Point {
+                    x: 1180.0,
+                    y: 430.0,
+                },
+                Point { x: 300.0, y: 380.0 },
+            ],
         };
-        assert_eq!(
-            widget.pointer_press(1, body.x, body.y, 2560, 1080),
-            Ok((false, false))
+        fs::write(&settings_path, serde_json::to_vec(&locked_layout).unwrap()).unwrap();
+        let mut widget = WallpaperWidget::with_state(
+            read_layout(&settings_path).unwrap(),
+            Vec::new(),
+            None,
+            DEFAULT_CONTRAST,
+            None,
+            ElementOffsets::default(),
         );
-        assert_eq!(
-            widget.pointer_motion(body.x + 20.0, body.y + 12.0, 2560, 1080),
-            (false, false)
-        );
-        assert_eq!(widget.pointer_release(), Ok(false));
-        let corner = original.corners[0];
-        assert_eq!(
-            widget.pointer_press(1, corner.x, corner.y, 2560, 1080),
-            Ok((false, false))
-        );
-        assert_eq!(
-            widget.pointer_motion(corner.x + 10.0, corner.y + 5.0, 2560, 1080),
-            (false, false)
-        );
-        assert_eq!(widget.pointer_release(), Ok(false));
-        assert_eq!(widget.layout, original);
+
+        for start in [
+            locked_layout.point_from_local(1100.0, 140.0),
+            locked_layout.corners[0],
+            locked_layout.corners[1],
+            locked_layout.corners[2],
+            locked_layout.corners[3],
+        ] {
+            let end = Point {
+                x: start.x + 8.0,
+                y: start.y + 6.0,
+            };
+            assert_eq!(
+                widget.pointer_press(1, start.x, start.y, 2560, 1080),
+                Ok((true, false))
+            );
+            assert_eq!(widget.pointer_motion(end.x, end.y, 2560, 1080).1, false);
+            assert_eq!(widget.pointer_release(), Ok(false));
+            assert_eq!(widget.layout, locked_layout);
+        }
+        fs::remove_dir_all(directory).unwrap();
     }
 
     #[test]
@@ -1237,5 +2005,10 @@ mod tests {
         ));
         fs::create_dir_all(&path).unwrap();
         path
+    }
+
+    fn assert_point_near(actual: Point, expected: Point) {
+        assert!((actual.x - expected.x).abs() < 1e-8);
+        assert!((actual.y - expected.y).abs() < 1e-8);
     }
 }
