@@ -1,15 +1,15 @@
 {
   "format_version": "1.1",
-  "generated_at": "2026-12-12T02:40:02Z",
+  "generated_at": "2026-12-12T02:45:02Z",
   "version": "1.0.0",
-  "manifest_id": "cb24dba256aa289fa9d817895fd261f2f4024404e27593dfafaef0d82342f9ed",
+  "manifest_id": "2439281bdede2ef01dc662ce57da3c933f93ec3b8a14da5f9dcd153d7034631a",
   "commit": "",
   "branch": "main",
   "repository": "https://github.com/flowork-os/AI-Operating-System-AI-OS-.git",
   "raw_base_url": "https://raw.githubusercontent.com/flowork-os/AI-Operating-System-AI-OS-/main",
   "total_files": 7497,
   "total_symlinks": 305,
-  "total_bytes": 1635260727,
+  "total_bytes": 1635262006,
   "files": {
     "core/.gitignore": {
       "sha256": "b639b3ceac47da8b9a5467d315d59dbf8119ff2e31bf6902d2357b3993680abb",
@@ -6846,8 +6846,8 @@
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/widget_geometry.rs"
     },
     "core/engine/flowork-desktop-hub/src/chrome_profile_widget.rs": {
-      "sha256": "88c5abef038100fc8ea2eaff27078424d008cc3efb11da0354a98d2a4b2e80f9",
-      "size": 45117,
+      "sha256": "057c30cefceb1db23b0792c0a0a23bfc48aff06c7601568f641953a78a5052ce",
+      "size": 46396,
       "mode": "664",
       "target": "/opt/floworkos/engine/flowork-desktop-hub/src/chrome_profile_widget.rs"
     },

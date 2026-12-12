@@ -216,9 +216,11 @@ impl ChromeProfileWidget {
             if hovered.map(action_ball_index) == Some(ball_index) {
                 draw_ball_glow(cr, *placement);
             }
-            draw_plus_ball(cr, self.plus_surface, *placement);
             if let Some(profile) = self.profile_for_slot(ball_index) {
                 draw_profile_avatar(cr, profile, *placement);
+                draw_profile_glass(cr, *placement);
+            } else {
+                draw_plus_ball(cr, self.plus_surface, *placement);
             }
         }
 
@@ -874,7 +876,7 @@ unsafe fn draw_ball_glow(cr: *mut c_void, placement: BallPlacement) {
 unsafe fn draw_profile_avatar(cr: *mut c_void, profile: &ChromeProfile, placement: BallPlacement) {
     let center_x = placement.x + placement.width * 0.5;
     let center_y = placement.y + placement.height * 0.5;
-    let radius = 20.0;
+    let radius = placement.width.min(placement.height) * 0.42;
     cairo_save(cr);
     cairo_arc(cr, center_x, center_y, radius, 0.0, std::f64::consts::TAU);
     cairo_clip(cr);
@@ -914,11 +916,48 @@ unsafe fn draw_profile_avatar(cr: *mut c_void, profile: &ChromeProfile, placemen
         );
     }
     cairo_restore(cr);
+}
 
+unsafe fn draw_profile_glass(cr: *mut c_void, placement: BallPlacement) {
+    let center_x = placement.x + placement.width * 0.5;
+    let center_y = placement.y + placement.height * 0.5;
+    let radius = placement.width.min(placement.height) * 0.49;
+    let glass = cairo_pattern_create_radial(
+        center_x - radius * 0.32,
+        center_y - radius * 0.42,
+        radius * 0.08,
+        center_x,
+        center_y,
+        radius,
+    );
+    cairo_pattern_add_color_stop_rgba(glass, 0.0, 1.0, 1.0, 1.0, 0.16);
+    cairo_pattern_add_color_stop_rgba(glass, 0.58, 0.8, 0.91, 1.0, 0.18);
+    cairo_pattern_add_color_stop_rgba(glass, 1.0, 0.62, 0.82, 0.98, 0.42);
+
+    cairo_save(cr);
     cairo_arc(cr, center_x, center_y, radius, 0.0, std::f64::consts::TAU);
-    cairo_set_source_rgba(cr, 0.9, 0.98, 1.0, 0.94);
-    cairo_set_line_width(cr, 1.3);
+    cairo_set_source(cr, glass);
+    cairo_fill_preserve(cr);
+    cairo_set_source_rgba(cr, 0.92, 0.98, 1.0, 0.88);
+    cairo_set_line_width(cr, 1.4);
     cairo_stroke(cr);
+    cairo_restore(cr);
+    cairo_pattern_destroy(glass);
+
+    cairo_save(cr);
+    cairo_translate(cr, center_x, center_y - radius * 0.42);
+    cairo_scale(cr, 0.68, 0.24);
+    cairo_arc(
+        cr,
+        0.0,
+        0.0,
+        radius * 0.7,
+        std::f64::consts::PI,
+        std::f64::consts::TAU,
+    );
+    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.36);
+    cairo_fill(cr);
+    cairo_restore(cr);
 }
 
 unsafe fn draw_centered_ball_text(
