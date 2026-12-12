@@ -202,9 +202,11 @@ Hasil build akan tersimpan di:
 ```
 
 ### 5. Jaminan Desktop Rust dan Widget
-Preflight memeriksa binary `flowork-desktop-hub`, modul widget musik/statistik/proses, serta setiap file PNG layer dan glow yang dirujuk `assets/tengah-desktop/manifest.json`. Sebelum membuat SquashFS, builder menyelaraskan unit `flowork-motion-ambient.service` ke renderer Rust dan menyiapkannya untuk profil Live serta pengguna baru. Builder juga membawa posisi widget yang tersimpan dan preferensi volume/auto-loop ke profil tersebut, tanpa menyalin path folder musik pribadi. Karena SquashFS mengambil root filesystem host, `/opt/floworkos/engine/flowork-desktop-hub` harus berisi sumber dan aset terbaru agar glass artwork, kontrol musik, CPU/RAM/GPU, dan daftar proses tersedia di ISO.
+Preflight memeriksa binary `flowork-desktop-hub`, modul widget musik/statistik/proses dan application grid, serta file PNG layer dan glow yang dirujuk `assets/tengah-desktop/manifest.json` dan `music-pattern.json`. Layer statis boleh tanpa glow; setiap tombol interaktif tetap harus memiliki glow sendiri. Sebelum membuat SquashFS, builder menyelaraskan unit `flowork-motion-ambient.service` ke renderer Rust dan menyiapkannya untuk profil Live serta pengguna baru. Builder juga membawa posisi widget yang tersimpan dan preferensi volume/auto-loop ke profil tersebut, tanpa menyalin path folder musik pribadi atau pilihan launcher grid. Karena SquashFS mengambil root filesystem host, `/opt/floworkos/engine/flowork-desktop-hub` harus berisi sumber dan aset terbaru agar glass artwork, kontrol musik, CPU/RAM/GPU, daftar proses, dan launcher grid tersedia di ISO.
 
 Setelan Chrome Profile Manager disimpan per pengguna di `$XDG_CONFIG_HOME/flowork/chrome-profile-widget.json` (default: `~/.config/flowork/chrome-profile-widget.json`). Berkas ini tidak disinkronkan ke `/etc/skel` atau `/home/flowork` dan dikecualikan dari SquashFS karena berisi pilihan profil lokal. Pada instalasi baru, Chrome boleh belum memiliki `Local State` dan JSON boleh belum ada; widget menggunakan slot kosong dan tidak menggagalkan startup.
+
+Application grid menyediakan 20 slot untuk aplikasi dari berkas `.desktop` atau profil Chrome. Klik kiri pada slot kosong untuk memilih isinya, klik kiri slot terisi untuk menjalankannya, dan klik kanan untuk mengganti atau mengosongkan slot. Pilihannya disimpan per pengguna di `$XDG_CONFIG_HOME/floworkos/widgets/app-grid.json` (default: `~/.config/floworkos/widgets/app-grid.json`) dan sengaja tidak disalin ke ISO agar instalasi baru dimulai dengan slot kosong.
 
 ---
 

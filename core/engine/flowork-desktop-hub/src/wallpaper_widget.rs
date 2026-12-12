@@ -15,15 +15,18 @@ const MIN_WIDTH: f64 = 860.0;
 const MAX_WIDTH: f64 = 1500.0;
 const MIN_HEIGHT: f64 = 120.0;
 const MAX_HEIGHT: f64 = 320.0;
-const PREVIEW_X: f64 = 16.0;
-const PREVIEW_Y: f64 = 18.0;
-const PREVIEW_WIDTH: f64 = 180.0;
-const PREVIEW_HEIGHT: f64 = 112.0;
+const ART_PANEL_WIDTH: f64 = 970.0;
+const ART_PANEL_HEIGHT: f64 = 228.0;
+const PREVIEW_X: f64 = 72.0;
+const PREVIEW_Y: f64 = 42.0;
+const PREVIEW_WIDTH: f64 = 152.0;
+const PREVIEW_HEIGHT: f64 = 65.0;
 const DEFAULT_CONTRAST: f64 = 0.24;
-const MAX_CONTRAST: f64 = 0.6;
-const CONTRAST_SLIDER_X: f64 = 420.0;
-const CONTRAST_SLIDER_Y: f64 = 120.0;
-const CONTRAST_SLIDER_WIDTH: f64 = 340.0;
+const MAX_CONTRAST: f64 = 1.0;
+const CONTRAST_SLIDER_X: f64 = 721.0;
+const CONTRAST_SLIDER_Y: f64 = 124.0;
+const CONTRAST_SLIDER_WIDTH: f64 = 304.0;
+const LEGACY_MAX_CONTRAST: f64 = 0.6;
 
 const DEFAULT_LAYOUT: QuadLayout = QuadLayout {
     width: 1120.0,
@@ -52,6 +55,7 @@ pub(crate) struct WallpaperWidget {
     wallpapers: Vec<PathBuf>,
     current_wallpaper: Option<PathBuf>,
     preview_pixbuf: Option<usize>,
+    panel_surface: Option<usize>,
     contrast: f64,
     contrast_settings_path: Option<PathBuf>,
     contrast_dragging: bool,
@@ -133,6 +137,7 @@ impl WallpaperWidget {
             wallpapers,
             current_wallpaper: None,
             preview_pixbuf: None,
+            panel_surface: load_wallpaper_art("widgets/pasin-wallpaper-panel.png"),
             contrast,
             contrast_settings_path,
             contrast_dragging: false,
@@ -151,7 +156,7 @@ impl WallpaperWidget {
     pub(crate) unsafe fn draw_wallpaper_tint(&self, cr: *mut c_void) {
         if self.contrast > 0.0 {
             cairo_save(cr);
-            cairo_set_source_rgba(cr, 0.14, 0.045, 0.28, self.contrast);
+            cairo_set_source_rgba(cr, 0.11, 0.075, 0.34, self.contrast);
             cairo_paint(cr);
             cairo_restore(cr);
         }
@@ -165,53 +170,103 @@ impl WallpaperWidget {
         cairo_clip(cr);
         cairo_transform(cr, &self.layout.content_transform());
 
-        draw_preview(cr, self.preview_pixbuf);
-        draw_text(
-            cr,
-            "WALLPAPER",
-            220.0,
-            40.0,
-            15.0,
-            (0.32, 0.94, 1.0, 0.98),
-            true,
-        );
-        for control in [
-            Control::Previous,
-            Control::Next,
-            Control::Shuffle,
-            Control::Choose,
-        ] {
-            let (x, y, width, height, label) = control_bounds(control, self.layout.width);
-            draw_button(
+        if let Some(panel) = self.panel_surface {
+            draw_preview(cr, self.preview_pixbuf);
+            draw_scaled_surface(
                 cr,
-                x,
-                y,
-                width,
-                height,
-                label,
-                self.hovered_control == Some(control) || self.pressed_control == Some(control),
+                panel,
+                0.0,
+                0.0,
+                self.layout.width,
+                self.layout.height,
+                ART_PANEL_WIDTH,
+                ART_PANEL_HEIGHT,
+            );
+            for control in [
+                Control::Previous,
+                Control::Next,
+                Control::Shuffle,
+                Control::Choose,
+            ] {
+                if self.hovered_control == Some(control) || self.pressed_control == Some(control) {
+                    draw_control_highlight(
+                        cr,
+                        control_bounds(control, self.layout.width, self.layout.height),
+                    );
+                }
+            }
+            draw_contrast_slider(
+                cr,
+                self.contrast,
+                self.contrast_dragging,
+                self.layout.width,
+                self.layout.height,
+            );
+            draw_text(
+                cr,
+                &format!("{:.0}%", self.contrast * 100.0),
+                CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH + 12.0,
+                CONTRAST_SLIDER_Y + 4.0,
+                9.0,
+                (0.84, 0.9, 1.0, 0.98),
+                true,
+            );
+        } else {
+            draw_preview(cr, self.preview_pixbuf);
+            draw_text(
+                cr,
+                "WALLPAPER",
+                220.0,
+                40.0,
+                15.0,
+                (0.32, 0.94, 1.0, 0.98),
+                true,
+            );
+            for control in [
+                Control::Previous,
+                Control::Next,
+                Control::Shuffle,
+                Control::Choose,
+            ] {
+                let (x, y, width, height, label) =
+                    control_bounds(control, self.layout.width, self.layout.height);
+                draw_button(
+                    cr,
+                    x,
+                    y,
+                    width,
+                    height,
+                    label,
+                    self.hovered_control == Some(control) || self.pressed_control == Some(control),
+                );
+            }
+
+            draw_text(
+                cr,
+                "GLASS SHIELD",
+                220.0,
+                126.0,
+                9.0,
+                (0.72, 0.58, 0.9, 0.94),
+                true,
+            );
+            draw_contrast_slider(
+                cr,
+                self.contrast,
+                self.contrast_dragging,
+                self.layout.width,
+                self.layout.height,
+            );
+            draw_text(
+                cr,
+                &format!("{:.0}%", self.contrast * 100.0),
+                CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH + 12.0,
+                CONTRAST_SLIDER_Y + 4.0,
+                9.0,
+                (0.84, 0.75, 0.96, 0.94),
+                true,
             );
         }
-
-        draw_text(
-            cr,
-            "GLASS SHIELD",
-            220.0,
-            126.0,
-            9.0,
-            (0.72, 0.58, 0.9, 0.94),
-            true,
-        );
-        draw_contrast_slider(cr, self.contrast, self.contrast_dragging);
-        draw_text(
-            cr,
-            &format!("{:.0}%", self.contrast * 100.0),
-            CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH + 18.0,
-            126.0,
-            9.0,
-            (0.84, 0.75, 0.96, 0.94),
-            true,
-        );
 
         cairo_restore(cr);
         cairo_restore(cr);
@@ -235,15 +290,15 @@ impl WallpaperWidget {
         let Some((local_x, local_y)) = self.layout.local_point(pointer) else {
             return Ok((false, false));
         };
-        if let Some(control) = control_at(local_x, local_y, self.layout.width) {
+        if let Some(control) = control_at(local_x, local_y, self.layout.width, self.layout.height) {
             self.pressed_control = Some(control);
             self.hovered_control = Some(control);
             return Ok((true, false));
         }
-        if contrast_slider_contains(local_x, local_y) {
+        if contrast_slider_contains(local_x, local_y, self.layout.width, self.layout.height) {
             self.contrast_dragging = true;
             self.contrast_dirty = false;
-            self.update_contrast(local_x);
+            self.update_contrast(local_x, self.layout.width);
             return Ok((true, false));
         }
         Ok((false, false))
@@ -261,12 +316,14 @@ impl WallpaperWidget {
             let Some((local_x, _)) = self.layout.local_point(pointer) else {
                 return (false, false);
             };
-            return (self.update_contrast(local_x), false);
+            return (self.update_contrast(local_x, self.layout.width), false);
         }
         let next_hovered = point_in_polygon(self.layout.corners, pointer)
             .then(|| self.layout.local_point(pointer))
             .flatten()
-            .and_then(|(local_x, local_y)| control_at(local_x, local_y, self.layout.width));
+            .and_then(|(local_x, local_y)| {
+                control_at(local_x, local_y, self.layout.width, self.layout.height)
+            });
         let changed = self.hovered_control != next_hovered;
         self.hovered_control = next_hovered;
         (changed, false)
@@ -391,9 +448,10 @@ impl WallpaperWidget {
         self.apply_wallpaper(wallpaper)
     }
 
-    fn update_contrast(&mut self, local_x: f64) -> bool {
-        let next =
-            ((local_x - CONTRAST_SLIDER_X) / CONTRAST_SLIDER_WIDTH).clamp(0.0, 1.0) * MAX_CONTRAST;
+    fn update_contrast(&mut self, local_x: f64, width: f64) -> bool {
+        let slider_x = CONTRAST_SLIDER_X * width / DEFAULT_LAYOUT.width;
+        let slider_width = CONTRAST_SLIDER_WIDTH * width / DEFAULT_LAYOUT.width;
+        let next = ((local_x - slider_x) / slider_width).clamp(0.0, 1.0) * MAX_CONTRAST;
         if (next - self.contrast).abs() < f64::EPSILON {
             return false;
         }
@@ -443,6 +501,9 @@ impl Drop for WallpaperWidget {
         if let Some(pixbuf) = self.preview_pixbuf.take() {
             unsafe { g_object_unref(pixbuf as *mut c_void) };
         }
+        for surface in [self.panel_surface.take()].into_iter().flatten() {
+            unsafe { cairo_surface_destroy(surface as *mut c_void) };
+        }
     }
 }
 
@@ -468,6 +529,16 @@ fn contrast_config_path() -> Result<PathBuf, String> {
     config_path().map(|path| path.with_file_name("wallpaper-widget-contrast.json"))
 }
 
+fn load_wallpaper_art(filename: &str) -> Option<usize> {
+    match crate::desktop_scene::load_flowork_skin_surface(&format!("tengah-desktop/{filename}")) {
+        Ok(surface) => Some(surface),
+        Err(error) => {
+            eprintln!("Could not load wallpaper widget artwork {filename}: {error}");
+            None
+        }
+    }
+}
+
 fn read_contrast(path: &Path) -> Result<f64, String> {
     let contents = match fs::read(path) {
         Ok(contents) => contents,
@@ -490,7 +561,11 @@ fn read_contrast(path: &Path) -> Result<f64, String> {
             "wallpaper contrast setting must be between 0 and {MAX_CONTRAST}"
         ));
     }
-    Ok(contrast)
+    if (contrast - LEGACY_MAX_CONTRAST).abs() <= f64::EPSILON {
+        Ok(MAX_CONTRAST)
+    } else {
+        Ok(contrast)
+    }
 }
 
 fn read_layout(path: &Path) -> Result<QuadLayout, String> {
@@ -786,18 +861,56 @@ fn preview_cover_geometry(source_width: f64, source_height: f64) -> Option<(f64,
     Some((scale, x, y))
 }
 
-fn control_bounds(control: Control, width: f64) -> (f64, f64, f64, f64, &'static str) {
+fn control_bounds(control: Control, width: f64, height: f64) -> (f64, f64, f64, f64, &'static str) {
+    let scale_x = width / ART_PANEL_WIDTH;
+    let scale_y = height / ART_PANEL_HEIGHT;
     match control {
-        Control::Previous => (420.0, 48.0, 64.0, 42.0, "<"),
-        Control::Next => (492.0, 48.0, 64.0, 42.0, ">"),
-        Control::Shuffle => (564.0, 48.0, 102.0, 42.0, "SHUFFLE"),
-        Control::Choose => (width - 152.0, 48.0, 136.0, 42.0, "UPLOAD"),
+        Control::Previous => (
+            494.0 * scale_x,
+            105.0 * scale_y,
+            40.0 * scale_x,
+            43.0 * scale_y,
+            "<",
+        ),
+        Control::Next => (
+            538.0 * scale_x,
+            105.0 * scale_y,
+            40.0 * scale_x,
+            43.0 * scale_y,
+            ">",
+        ),
+        Control::Shuffle => (
+            625.0 * scale_x,
+            109.0 * scale_y,
+            125.0 * scale_x,
+            45.0 * scale_y,
+            "SHUFFLE",
+        ),
+        Control::Choose => (
+            817.0 * scale_x,
+            115.0 * scale_y,
+            120.0 * scale_x,
+            42.0 * scale_y,
+            "UPLOAD",
+        ),
     }
 }
 
-fn contrast_slider_contains(x: f64, y: f64) -> bool {
-    (CONTRAST_SLIDER_X - 12.0..=CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH + 12.0).contains(&x)
-        && (CONTRAST_SLIDER_Y - 15.0..=CONTRAST_SLIDER_Y + 15.0).contains(&y)
+fn contrast_slider_bounds(width: f64, height: f64) -> (f64, f64, f64) {
+    let scale_x = width / DEFAULT_LAYOUT.width;
+    let scale_y = height / DEFAULT_LAYOUT.height;
+    (
+        CONTRAST_SLIDER_X * scale_x,
+        CONTRAST_SLIDER_Y * scale_y,
+        CONTRAST_SLIDER_WIDTH * scale_x,
+    )
+}
+
+fn contrast_slider_contains(x: f64, y: f64, width: f64, height: f64) -> bool {
+    let (slider_x, slider_y, slider_width) = contrast_slider_bounds(width, height);
+    let scale_y = height / DEFAULT_LAYOUT.height;
+    (slider_x - 12.0..=slider_x + slider_width + 12.0).contains(&x)
+        && (slider_y - 15.0 * scale_y..=slider_y + 15.0 * scale_y).contains(&y)
 }
 
 unsafe fn draw_preview(cr: *mut c_void, preview_pixbuf: Option<usize>) {
@@ -862,39 +975,59 @@ unsafe fn draw_button(
     );
 }
 
-unsafe fn draw_contrast_slider(cr: *mut c_void, contrast: f64, dragging: bool) {
+unsafe fn draw_contrast_slider(
+    cr: *mut c_void,
+    contrast: f64,
+    dragging: bool,
+    width: f64,
+    height: f64,
+) {
     let progress = (contrast / MAX_CONTRAST).clamp(0.0, 1.0);
-    cairo_rectangle(
-        cr,
-        CONTRAST_SLIDER_X,
-        CONTRAST_SLIDER_Y - 2.0,
-        CONTRAST_SLIDER_WIDTH,
-        4.0,
-    );
-    cairo_set_source_rgba(cr, 0.62, 0.52, 0.72, 0.5);
+    let (slider_x, slider_y, slider_width) = contrast_slider_bounds(width, height);
+    cairo_rectangle(cr, slider_x, slider_y - 2.0, slider_width, 4.0);
+    cairo_set_source_rgba(cr, 0.18, 0.26, 0.55, 0.85);
     cairo_fill(cr);
-    cairo_rectangle(
-        cr,
-        CONTRAST_SLIDER_X,
-        CONTRAST_SLIDER_Y - 2.0,
-        CONTRAST_SLIDER_WIDTH * progress,
-        4.0,
-    );
-    cairo_set_source_rgba(cr, 0.72, 0.45, 0.98, 0.92);
+    cairo_rectangle(cr, slider_x, slider_y - 2.0, slider_width * progress, 4.0);
+    cairo_set_source_rgba(cr, 0.34, 0.55, 1.0, 0.98);
     cairo_fill(cr);
     cairo_arc(
         cr,
-        CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH * progress,
-        CONTRAST_SLIDER_Y,
+        slider_x + slider_width * progress,
+        slider_y,
         if dragging { 8.0 } else { 6.0 },
         0.0,
         std::f64::consts::TAU,
     );
-    cairo_set_source_rgba(cr, 0.86, 0.69, 1.0, 0.98);
+    cairo_set_source_rgba(cr, 0.82, 0.88, 1.0, 1.0);
     cairo_fill(cr);
 }
 
-fn control_at(x: f64, y: f64, width: f64) -> Option<Control> {
+unsafe fn draw_control_highlight(cr: *mut c_void, bounds: (f64, f64, f64, f64, &'static str)) {
+    let (x, y, width, height, _) = bounds;
+    cairo_rectangle(cr, x, y, width, height);
+    cairo_set_source_rgba(cr, 0.26, 0.48, 1.0, 0.22);
+    cairo_fill(cr);
+}
+
+unsafe fn draw_scaled_surface(
+    cr: *mut c_void,
+    surface: usize,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    source_width: f64,
+    source_height: f64,
+) {
+    cairo_save(cr);
+    cairo_translate(cr, x, y);
+    cairo_scale(cr, width / source_width, height / source_height);
+    cairo_set_source_surface(cr, surface as *mut c_void, 0.0, 0.0);
+    cairo_paint(cr);
+    cairo_restore(cr);
+}
+
+fn control_at(x: f64, y: f64, width: f64, height: f64) -> Option<Control> {
     [
         Control::Previous,
         Control::Next,
@@ -903,8 +1036,8 @@ fn control_at(x: f64, y: f64, width: f64) -> Option<Control> {
     ]
     .into_iter()
     .find(|control| {
-        let (left, top, button_width, height, _) = control_bounds(*control, width);
-        (left..=left + button_width).contains(&x) && (top..=top + height).contains(&y)
+        let (left, top, button_width, button_height, _) = control_bounds(*control, width, height);
+        (left..=left + button_width).contains(&x) && (top..=top + button_height).contains(&y)
     })
 }
 
@@ -1015,10 +1148,8 @@ mod tests {
             CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH * 0.3,
             CONTRAST_SLIDER_Y,
         );
-        let end = DEFAULT_LAYOUT.point_from_local(
-            CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH * 0.8,
-            CONTRAST_SLIDER_Y,
-        );
+        let end = DEFAULT_LAYOUT
+            .point_from_local(CONTRAST_SLIDER_X + CONTRAST_SLIDER_WIDTH, CONTRAST_SLIDER_Y);
 
         assert_eq!(
             widget.pointer_press(1, start.x, start.y, 2560, 1080),
@@ -1029,8 +1160,18 @@ mod tests {
             (true, false)
         );
         assert_eq!(widget.pointer_release(), Ok(true));
-        assert!((read_contrast(&settings_path).unwrap() - MAX_CONTRAST * 0.8).abs() < 1e-12);
+        assert!((read_contrast(&settings_path).unwrap() - 1.0).abs() < 1e-12);
         assert_eq!(widget.layout, original_layout);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn legacy_max_contrast_maps_to_the_new_full_range() {
+        let directory = test_directory("legacy-contrast");
+        let settings_path = directory.join("wallpaper-widget-contrast.json");
+        fs::write(&settings_path, b"0.6").unwrap();
+
+        assert_eq!(read_contrast(&settings_path).unwrap(), MAX_CONTRAST);
         fs::remove_dir_all(directory).unwrap();
     }
 
